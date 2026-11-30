@@ -15,7 +15,7 @@ export function SyncWithOfficialSection({
   readonly environmentId: EnvironmentId;
   readonly cwd: string;
 }) {
-  const git = useMyFeaturesGit(environmentId, cwd);
+  const git = useMyFeaturesGit(environmentId, cwd, { fetchUpstreamOnOpen: true });
   const [confirming, setConfirming] = useState(false);
   const upstream = git.info?.upstream ?? null;
   // Only repos with an `upstream` remote (a fork) get the section.

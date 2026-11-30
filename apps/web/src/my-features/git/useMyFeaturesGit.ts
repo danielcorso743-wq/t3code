@@ -21,7 +21,11 @@ const failureText = (cause: Cause.Cause<unknown>) => {
 };
 
 /** Git info for one checkout, plus a runner for my fork's git operations. */
-export function useMyFeaturesGit(environmentId: EnvironmentId, cwd: string) {
+export function useMyFeaturesGit(
+  environmentId: EnvironmentId,
+  cwd: string,
+  options: { readonly fetchUpstreamOnOpen?: boolean } = {},
+) {
   const loadInfo = useAtomCommand(myFeaturesGitInfoCommand, { reportFailure: false });
   const runAction = useAtomCommand(myFeaturesGitActionCommand, { reportFailure: false });
   const [info, setInfo] = useState<MyFeaturesGitInfo | null>(null);
@@ -62,7 +66,7 @@ export function useMyFeaturesGit(environmentId: EnvironmentId, cwd: string) {
     });
 
   // Callers key the component by checkout, so this loads once per checkout.
-  const loadOnOpen = useEffectEvent(() => void refresh());
+  const loadOnOpen = useEffectEvent(() => void refresh(options.fetchUpstreamOnOpen ?? false));
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- loads git info from the server when the section opens
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- state is set only after the server answers
