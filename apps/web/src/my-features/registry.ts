@@ -45,6 +45,13 @@ export const MY_FEATURES = [
     changes:
       "Adds a row of buttons above the chat box. Each sets the model, effort and permission mode and fills in a prompt template; nothing is sent until you press send. Edit them below.",
   },
+  {
+    id: "usage-warnings",
+    name: "Usage warnings",
+    description: "Warns before a send that could eat your usage, and offers a cheaper model.",
+    changes:
+      "When you press send with Fable or Opus, a thread whose memory is 80%+ full, or a usage limit 80%+ used, a dialog explains why and offers Switch to a cheaper model, Send anyway or Cancel.",
+  },
 ] as const satisfies ReadonlyArray<MyFeature>;
 
 export type MyFeatureId = (typeof MY_FEATURES)[number]["id"];

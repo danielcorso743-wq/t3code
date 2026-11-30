@@ -30,6 +30,7 @@ import {
   type PreviewAnnotationPayload,
   type ResponseContextRecord,
   type ScopedThreadRef,
+  type ServerProviderModel,
   type ThreadContextRecord,
   type ThreadId,
   ProviderInteractionMode,
@@ -266,6 +267,10 @@ interface ComposerSendInput {
   readonly loadBalancing: DraftEnvironmentRouting["loadBalancing"];
   readonly refreshBeforeSend: DraftEnvironmentRouting["refreshBeforeSend"];
   readonly readPendingEnvironmentChange: DraftEnvironmentRouting["readPendingEnvironmentChange"];
+  /** MY-FEATURES: a check that can stop a send; absent while its feature switch is off. */
+  readonly beforeSend?:
+    | ((selection: ModelSelection, models: ReadonlyArray<ServerProviderModel>) => Promise<boolean>)
+    | undefined;
   readonly pendingApprovals: PendingThreadRequests["pendingApprovals"];
   readonly respondingRequestIds: PendingThreadRequests["respondingRequestIds"];
   readonly activePendingUserInput: PendingThreadRequests["activePendingUserInput"];
@@ -839,6 +844,17 @@ export function useComposerSend(input: ComposerSendInput) {
       useComposerDraftStore.getState().getComposerDraft(composerDraftTarget)?.replyTo ?? null;
     const promptForSend = withReplyReference(draftPrompt, replyTo);
     if (warnStrandedThreadContext(promptForSend, composerThreadContexts)) return;
+    // MY-FEATURES: Usage warnings can ask before an expensive send.
+    if (
+      input.beforeSend &&
+      !directAnnotation &&
+      !detachedOverride &&
+      !queuedRunEdit.isEditing &&
+      submissionIntent === "foreground" &&
+      !(await input.beforeSend(ctxSelectedModelSelection, ctxSelectedProviderModels))
+    ) {
+      return;
+    }
     if (queuedRunEdit.isEditing) {
       // A queued message stays in its thread, so saving `/side` would send it to main.
       if (!directAnnotation && parseSideChatCommand(promptAtSend)) {

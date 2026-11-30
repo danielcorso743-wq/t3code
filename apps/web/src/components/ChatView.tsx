@@ -444,6 +444,10 @@ const ACTIVE_RUN_STATUSES: ReadonlySet<string> = new Set([
 const EMPTY_PROVIDER_MODELS: ServerProvider["models"] = [];
 const EMPTY_USAGE_LIMIT_SOURCES: UsageLimitSourceSnapshots = [];
 import type { CodexArtifactTemplate } from "@t3tools/shared/codexArtifactTemplates";
+import {
+  UsageWarningDialog,
+  useUsageWarningGate,
+} from "../my-features/usage-warnings/UsageWarningGate"; // MY-FEATURES
 
 const EMPTY_FEEDBACK_SUBMISSIONS: ReadonlyArray<CodexFeedbackSubmission> = [];
 const EMPTY_PROVIDER_SKILLS: ServerProvider["skills"] = [];
@@ -3169,7 +3173,14 @@ export default function ChatView(props: ChatViewProps) {
     scrollToEnd,
     setThreadError,
   });
+  // MY-FEATURES: Usage warnings; beforeSend is undefined while its switch is off.
+  const usageWarningGate = useUsageWarningGate({
+    providers: providerStatuses,
+    sources: serverConfig?.usageLimitSources ?? EMPTY_USAGE_LIMIT_SOURCES,
+    contextUsedPercent: activeContextWindow?.usedPercentage ?? null,
+  });
   const { onSend, captureDetachedSend } = useComposerSend({
+    beforeSend: usageWarningGate.beforeSend,
     environmentId,
     routeThreadKey,
     currentRouteThreadKeyRef,
@@ -4375,6 +4386,11 @@ export default function ChatView(props: ChatViewProps) {
       checkpointScopes={serverProjection?.checkpointScopes}
     >
       {content}
+      {/* MY-FEATURES: Usage warnings dialog; never opens while its switch is off. */}
+      <UsageWarningDialog
+        pending={usageWarningGate.pending}
+        onSwitchModel={onProviderModelSelectStable}
+      />
     </FileMetadataThreadProvider>
   );
 }
