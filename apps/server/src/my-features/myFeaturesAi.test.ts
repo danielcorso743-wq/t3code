@@ -268,3 +268,53 @@ describe("makeMyFeaturesAi secondOpinion", () => {
     }).pipe(Effect.provide(layer));
   });
 });
+
+function improveHarness(
+  generate?: Effect.Effect<{ readonly transcription: string }, TextGenerationError>,
+) {
+  const prompts: Array<{ readonly prompt: string; readonly modelSelection: unknown }> = [];
+  const layer = Layer.mergeAll(
+    Layer.mock(TextGeneration.TextGeneration)({
+      generateTranscriptionPostProcessing: (input) => {
+        prompts.push({ prompt: input.prompt, modelSelection: input.modelSelection });
+        return generate ?? Effect.succeed({ transcription: "  Add a dark mode toggle.\n" });
+      },
+    }),
+    ServerSettings.layerTest(),
+    NodeServices.layer,
+  );
+  return { layer, prompts };
+}
+
+describe("makeMyFeaturesAi improvePrompt", () => {
+  const improveJob = { _tag: "improvePrompt", text: "make it dark" } as never;
+
+  it.effect("rewrites the rough text with the text-generation model", () => {
+    const { layer, prompts } = improveHarness();
+    return Effect.gen(function* () {
+      const settings = yield* ServerSettings.ServerSettingsService;
+      const expectedSelection = (yield* settings.getSettings).textGenerationModelSelection;
+      const ai = yield* makeMyFeaturesAi;
+      const result = yield* ai.run({ job: improveJob });
+
+      expect(result).toEqual({ ok: true, text: "Add a dark mode toggle." });
+      expect(prompts).toHaveLength(1);
+      expect(prompts[0]!.modelSelection).toEqual(expectedSelection);
+      expect(prompts[0]!.prompt).toContain("<rough_request>\nmake it dark\n</rough_request>");
+    }).pipe(Effect.provide(layer));
+  });
+
+  it.effect("reports a model failure in plain words", () => {
+    const { layer } = improveHarness(
+      Effect.fail(new TextGenerationError({ operation: "improve", detail: "provider offline" })),
+    );
+    return Effect.gen(function* () {
+      const ai = yield* makeMyFeaturesAi;
+      const result = yield* ai.run({ job: improveJob });
+
+      expect(result.ok).toBe(false);
+      expect(result.text.startsWith("Couldn't")).toBe(true);
+      expect(result.text).toContain("provider offline");
+    }).pipe(Effect.provide(layer));
+  });
+});
