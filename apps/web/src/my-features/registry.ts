@@ -21,6 +21,14 @@ export const MY_FEATURES = [
     changes:
       "Adds a Sync with official section to a chat's details panel for repos with an upstream remote. Sync now makes a backup branch, then merges upstream/main into my-features; on a clash it undoes the merge and explains. It never pushes.",
   },
+  {
+    id: "git-panel",
+    name: "Plain-English Git panel",
+    description:
+      "Your branch, unsaved changes and last save point in plain words, with simple buttons.",
+    changes:
+      "Adds a My Git section to a chat's details panel with Save point, Try something risky (new branch), Go back to last save point (asks first) and Back up to GitHub (never forced).",
+  },
 ] as const satisfies ReadonlyArray<MyFeature>;
 
 export type MyFeatureId = (typeof MY_FEATURES)[number]["id"];

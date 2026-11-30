@@ -1,5 +1,6 @@
 import type { EnvironmentId } from "@t3tools/contracts";
 
+import { GitPanelSection } from "./git-panel/GitPanelSection";
 import { SyncWithOfficialSection } from "./sync/SyncWithOfficialSection";
 import { useMyFeature } from "./useMyFeature";
 
@@ -11,12 +12,17 @@ export function MyFeaturesThreadSections({
   readonly environmentId: EnvironmentId;
   readonly cwd: string;
 }) {
+  const gitPanel = useMyFeature("git-panel");
   const sync = useMyFeature("sync-with-official");
-  return sync ? (
-    <SyncWithOfficialSection
-      key={`${environmentId}:${cwd}`}
-      environmentId={environmentId}
-      cwd={cwd}
-    />
-  ) : null;
+  const key = `${environmentId}:${cwd}`;
+  return (
+    <>
+      {gitPanel ? (
+        <GitPanelSection key={`git-panel:${key}`} environmentId={environmentId} cwd={cwd} />
+      ) : null}
+      {sync ? (
+        <SyncWithOfficialSection key={`sync:${key}`} environmentId={environmentId} cwd={cwd} />
+      ) : null}
+    </>
+  );
 }

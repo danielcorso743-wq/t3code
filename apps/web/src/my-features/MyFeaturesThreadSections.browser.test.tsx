@@ -17,15 +17,17 @@ function cleanStorage(saved?: string): Disposable {
 }
 
 const section = () => page.getByTestId("my-features-sync");
+const gitPanel = () => page.getByTestId("my-features-git-panel");
 
 describe("MyFeaturesThreadSections", () => {
-  it("renders nothing while the sync switch is off", async () => {
+  it("renders nothing while every switch is off", async () => {
     using _storage = cleanStorage();
     await using _screen = await render(
       <MyFeaturesThreadSections environmentId={environmentId} cwd="/tmp/project" />,
     );
 
     await expect.element(section()).not.toBeInTheDocument();
+    await expect.element(gitPanel()).not.toBeInTheDocument();
     await expect.element(page.getByText("Sync with official")).not.toBeInTheDocument();
   });
 
@@ -39,5 +41,35 @@ describe("MyFeaturesThreadSections", () => {
     await expect.element(page.getByText("Sync with official")).toBeInTheDocument();
     await expect.element(page.getByRole("button", { name: /^(Check|Working…)$/ })).toBeVisible();
     await expect.element(page.getByRole("button", { name: "Sync now" })).toBeDisabled();
+  });
+
+  it("shows the My Git section once when its switch is on", async () => {
+    using _storage = cleanStorage('{"git-panel":true}');
+    await using _screen = await render(
+      <MyFeaturesThreadSections environmentId={environmentId} cwd="/tmp/project" />,
+    );
+
+    await expect.element(gitPanel()).toBeInTheDocument();
+    await expect.element(section()).not.toBeInTheDocument();
+    for (const name of [
+      "Save point",
+      "Try something risky",
+      "Go back to last save point",
+      "Back up to GitHub",
+    ]) {
+      await expect.element(page.getByRole("button", { name, exact: true })).toBeVisible();
+    }
+  });
+
+  it("shows each section exactly once with both switches on", async () => {
+    using _storage = cleanStorage('{"git-panel":true,"sync-with-official":true}');
+    await using _screen = await render(
+      <MyFeaturesThreadSections environmentId={environmentId} cwd="/tmp/project" />,
+    );
+
+    await expect.element(gitPanel()).toBeInTheDocument();
+    await expect.element(section()).toBeInTheDocument();
+    expect(gitPanel().elements()).toHaveLength(1);
+    expect(section().elements()).toHaveLength(1);
   });
 });

@@ -5,6 +5,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 
+import type { MyFeaturesGitActionInput } from "@t3tools/contracts";
 import * as ServerConfig from "../config.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import { makeMyFeaturesGit } from "./myFeaturesGit.ts";
@@ -57,6 +58,8 @@ const fixture = Effect.fn("test.myFeaturesGitFixture")(function* (options?: {
   const feature = yield* makeMyFeaturesGit;
   return {
     fs,
+    root,
+    configure,
     official,
     work,
     run,
@@ -191,6 +194,239 @@ describe("makeMyFeaturesGit", () => {
         expect(yield* run(work, ["rev-parse", "HEAD"])).toBe(head);
         expect(yield* run(work, ["status", "--porcelain"])).toBe("");
         expect(yield* fs.exists(`${work}/.git/MERGE_HEAD`)).toBe(false);
+      }).pipe(Effect.provide(testLayer)),
+    );
+  });
+});
+
+const actionOf = (operation: MyFeaturesGitActionInput["operation"]) => operation;
+
+const remoteFixture = Effect.fn("test.myFeaturesGitRemoteFixture")(function* () {
+  const base = yield* fixture({ withUpstream: false });
+  const { root, work, run, configure } = base;
+  const bare = `${root}/bare.git`;
+  yield* run(root, ["init", "--bare", "--initial-branch=main", "bare.git"]);
+  yield* run(work, ["remote", "add", "origin", bare]);
+  return {
+    ...base,
+    bare,
+    backup: () => base.feature.action({ cwd: work, operation: actionOf({ _tag: "backup" }) }),
+    secondClone: Effect.fn("test.secondClone")(function* () {
+      const clone = `${root}/second`;
+      yield* run(root, ["clone", bare, "second"]);
+      yield* configure(clone);
+      return clone;
+    }),
+  };
+});
+
+describe("makeMyFeaturesGit git panel", () => {
+  describe("info", () => {
+    it.effect("lists changed, new and deleted files and the last save point", () =>
+      Effect.gen(function* () {
+        const { feature, work, fs, run } = yield* fixture({ withUpstream: false });
+        yield* fs.writeFileString(`${work}/that-file`, "edited\n");
+        yield* fs.writeFileString(`${work}/brand-new`, "new\n");
+        yield* fs.remove(`${work}/other-file`);
+        const info = yield* feature.info({ cwd: work });
+        expect(info.changes).toContainEqual({ path: "that-file", kind: "changed" });
+        expect(info.changes).toContainEqual({ path: "brand-new", kind: "new" });
+        expect(info.changes).toContainEqual({ path: "other-file", kind: "deleted" });
+        const subject = yield* run(work, ["log", "-1", "--format=%s"]);
+        expect(info.lastSavePoint?.subject).toBe(subject);
+        expect(info.lastSavePoint?.when.length).toBeGreaterThan(0);
+      }).pipe(Effect.provide(testLayer)),
+    );
+  });
+
+  describe("savePoint", () => {
+    it.effect("commits changes and leaves the tree clean", () =>
+      Effect.gen(function* () {
+        const { feature, work, fs, run } = yield* fixture({ withUpstream: false });
+        yield* fs.writeFileString(`${work}/that-file`, "edited\n");
+        yield* fs.writeFileString(`${work}/brand-new`, "new\n");
+        const result = yield* feature.action({
+          cwd: work,
+          operation: actionOf({ _tag: "savePoint", message: "my save" }),
+        });
+        expect(result.ok).toBe(true);
+        expect(yield* run(work, ["log", "-1", "--format=%s"])).toBe("my save");
+        expect(yield* run(work, ["status", "--porcelain"])).toBe("");
+      }).pipe(Effect.provide(testLayer)),
+    );
+
+    it.effect("refuses when there are no changes", () =>
+      Effect.gen(function* () {
+        const { feature, work, run } = yield* fixture({ withUpstream: false });
+        const head = yield* run(work, ["rev-parse", "HEAD"]);
+        const result = yield* feature.action({
+          cwd: work,
+          operation: actionOf({ _tag: "savePoint", message: "my save" }),
+        });
+        expect(result.ok).toBe(false);
+        expect(yield* run(work, ["rev-parse", "HEAD"])).toBe(head);
+      }).pipe(Effect.provide(testLayer)),
+    );
+
+    it.effect("refuses on main when an upstream remote exists", () =>
+      Effect.gen(function* () {
+        const { feature, work, fs, run } = yield* fixture();
+        yield* run(work, ["checkout", "main"]);
+        yield* fs.writeFileString(`${work}/that-file`, "edited\n");
+        const head = yield* run(work, ["rev-parse", "HEAD"]);
+        const result = yield* feature.action({
+          cwd: work,
+          operation: actionOf({ _tag: "savePoint", message: "my save" }),
+        });
+        expect(result.ok).toBe(false);
+        expect(yield* run(work, ["rev-parse", "HEAD"])).toBe(head);
+      }).pipe(Effect.provide(testLayer)),
+    );
+
+    it.effect("allows main when there is no upstream remote", () =>
+      Effect.gen(function* () {
+        const { feature, work, fs, run } = yield* fixture({ withUpstream: false });
+        yield* run(work, ["checkout", "main"]);
+        yield* fs.writeFileString(`${work}/that-file`, "edited\n");
+        const result = yield* feature.action({
+          cwd: work,
+          operation: actionOf({ _tag: "savePoint", message: "my save" }),
+        });
+        expect(result.ok).toBe(true);
+        expect(yield* run(work, ["log", "-1", "--format=%s"])).toBe("my save");
+      }).pipe(Effect.provide(testLayer)),
+    );
+  });
+
+  describe("newBranch", () => {
+    const create = (
+      feature: Effect.Success<ReturnType<typeof fixture>>["feature"],
+      cwd: string,
+      name: string,
+    ) => feature.action({ cwd, operation: actionOf({ _tag: "newBranch", name }) });
+
+    it.effect("creates the branch and keeps uncommitted changes", () =>
+      Effect.gen(function* () {
+        const { feature, work, fs, run } = yield* fixture({ withUpstream: false });
+        yield* fs.writeFileString(`${work}/that-file`, "edited\n");
+        const result = yield* create(feature, work, "try-it");
+        expect(result.ok).toBe(true);
+        expect(yield* run(work, ["rev-parse", "--abbrev-ref", "HEAD"])).toBe("try-it");
+        expect(yield* fs.readFileString(`${work}/that-file`)).toBe("edited\n");
+      }).pipe(Effect.provide(testLayer)),
+    );
+
+    it.effect("rejects an invalid name", () =>
+      Effect.gen(function* () {
+        const { feature, work, run } = yield* fixture({ withUpstream: false });
+        const result = yield* create(feature, work, "bad name..lock");
+        expect(result.ok).toBe(false);
+        expect(yield* run(work, ["rev-parse", "--abbrev-ref", "HEAD"])).toBe("my-features");
+      }).pipe(Effect.provide(testLayer)),
+    );
+
+    it.effect("rejects an existing branch name", () =>
+      Effect.gen(function* () {
+        const { feature, work, run } = yield* fixture({ withUpstream: false });
+        const result = yield* create(feature, work, "main");
+        expect(result.ok).toBe(false);
+        expect(yield* run(work, ["rev-parse", "--abbrev-ref", "HEAD"])).toBe("my-features");
+      }).pipe(Effect.provide(testLayer)),
+    );
+  });
+
+  describe("goBack", () => {
+    it.effect("restores tracked files, removes untracked ones and keeps ignored ones", () =>
+      Effect.gen(function* () {
+        const { feature, work, fs, commitFile } = yield* fixture({ withUpstream: false });
+        yield* commitFile(work, ".gitignore", ".env\n");
+        yield* fs.writeFileString(`${work}/.env`, "SECRET=1\n");
+        yield* fs.writeFileString(`${work}/that-file`, "edited\n");
+        yield* fs.writeFileString(`${work}/loose`, "x\n");
+        yield* fs.makeDirectory(`${work}/newdir`, { recursive: true });
+        yield* fs.writeFileString(`${work}/newdir/inner`, "x\n");
+        const result = yield* feature.action({
+          cwd: work,
+          operation: actionOf({ _tag: "goBack" }),
+        });
+        expect(result.ok).toBe(true);
+        expect(yield* fs.readFileString(`${work}/that-file`)).toBe("line one\n");
+        expect(yield* fs.exists(`${work}/loose`)).toBe(false);
+        expect(yield* fs.exists(`${work}/newdir`)).toBe(false);
+        expect(yield* fs.readFileString(`${work}/.env`)).toBe("SECRET=1\n");
+      }).pipe(Effect.provide(testLayer)),
+    );
+
+    it.effect("says there is nothing to undo when clean", () =>
+      Effect.gen(function* () {
+        const { feature, work } = yield* fixture({ withUpstream: false });
+        const result = yield* feature.action({
+          cwd: work,
+          operation: actionOf({ _tag: "goBack" }),
+        });
+        expect(result.ok).toBe(true);
+        expect(result.message).toContain("Nothing to undo");
+      }).pipe(Effect.provide(testLayer)),
+    );
+  });
+
+  describe("backup", () => {
+    it.effect("pushes the first time and again after another commit", () =>
+      Effect.gen(function* () {
+        const { backup, bare, work, run, commitFile } = yield* remoteFixture();
+        expect((yield* backup()).ok).toBe(true);
+        expect(yield* run(bare, ["--git-dir=.", "rev-parse", "refs/heads/my-features"])).toBe(
+          yield* run(work, ["rev-parse", "HEAD"]),
+        );
+        yield* commitFile(work, "later", "later\n");
+        expect((yield* backup()).ok).toBe(true);
+        expect(yield* run(bare, ["--git-dir=.", "rev-parse", "refs/heads/my-features"])).toBe(
+          yield* run(work, ["rev-parse", "HEAD"]),
+        );
+      }).pipe(Effect.provide(testLayer)),
+    );
+
+    it.effect("fails without an origin remote", () =>
+      Effect.gen(function* () {
+        const { feature, work } = yield* fixture({ withUpstream: false });
+        const result = yield* feature.action({
+          cwd: work,
+          operation: actionOf({ _tag: "backup" }),
+        });
+        expect(result.ok).toBe(false);
+      }).pipe(Effect.provide(testLayer)),
+    );
+
+    it.effect("refuses a rejected push without forcing", () =>
+      Effect.gen(function* () {
+        const { backup, bare, work, run, commitFile, secondClone } = yield* remoteFixture();
+        expect((yield* backup()).ok).toBe(true);
+        const clone = yield* secondClone();
+        yield* run(clone, ["checkout", "my-features"]);
+        yield* commitFile(clone, "remote-only", "r\n");
+        yield* run(clone, ["push", "origin", "my-features"]);
+        const remoteHead = yield* run(bare, ["--git-dir=.", "rev-parse", "refs/heads/my-features"]);
+        yield* commitFile(work, "local-only", "l\n");
+
+        const result = yield* backup();
+        expect(result.ok).toBe(false);
+        expect(result.message).toContain("refused");
+        expect(yield* run(bare, ["--git-dir=.", "rev-parse", "refs/heads/my-features"])).toBe(
+          remoteHead,
+        );
+      }).pipe(Effect.provide(testLayer)),
+    );
+
+    it.effect("refuses on main when an upstream remote exists", () =>
+      Effect.gen(function* () {
+        const { feature, work, run } = yield* fixture();
+        yield* run(work, ["remote", "add", "origin", `${work}/../official`]);
+        yield* run(work, ["checkout", "main"]);
+        const result = yield* feature.action({
+          cwd: work,
+          operation: actionOf({ _tag: "backup" }),
+        });
+        expect(result.ok).toBe(false);
       }).pipe(Effect.provide(testLayer)),
     );
   });
