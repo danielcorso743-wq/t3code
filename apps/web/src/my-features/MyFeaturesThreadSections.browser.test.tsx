@@ -21,6 +21,7 @@ const section = () => page.getByTestId("my-features-sync");
 const secondOpinion = () => page.getByTestId("my-features-second-opinion");
 const chatApps = () => page.getByTestId("my-features-chat-apps");
 const gitPanel = () => page.getByTestId("my-features-git-panel");
+const compare = () => page.getByTestId("my-features-compare");
 const rateThread = () => page.getByTestId("my-features-rate-thread");
 
 describe("MyFeaturesThreadSections", () => {
@@ -190,5 +191,41 @@ describe("MyFeaturesThreadSections", () => {
 
     // No thread shell is seeded, so RateThreadSection returns null.
     await expect.element(rateThread()).not.toBeInTheDocument();
+  });
+
+  it("hides the Compare section while its switch is off", async () => {
+    using _storage = cleanStorage();
+    await using _screen = await render(
+      <MyFeaturesThreadSections
+        environmentId={environmentId}
+        cwd="/tmp/project"
+        threadId={threadId}
+      />,
+    );
+
+    await expect.element(compare()).not.toBeInTheDocument();
+  });
+
+  it("hides the Compare section for a draft with no thread", async () => {
+    using _storage = cleanStorage('{"compare-mode":true}');
+    await using _screen = await render(
+      <MyFeaturesThreadSections environmentId={environmentId} cwd="/tmp/project" threadId={null} />,
+    );
+
+    await expect.element(compare()).not.toBeInTheDocument();
+  });
+
+  it("renders no Compare section when the thread is missing from the store", async () => {
+    using _storage = cleanStorage('{"compare-mode":true}');
+    await using _screen = await render(
+      <MyFeaturesThreadSections
+        environmentId={environmentId}
+        cwd="/tmp/project"
+        threadId={threadId}
+      />,
+    );
+
+    // No thread shell is seeded, so CompareSection returns null.
+    await expect.element(compare()).not.toBeInTheDocument();
   });
 });
