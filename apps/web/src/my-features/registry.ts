@@ -73,6 +73,13 @@ export const MY_FEATURES = [
     changes:
       "Adds an Improve prompt button above the chat box. It rewrites what you typed with your text-generation model and shows the result with Use improved / Keep original. Nothing is sent.",
   },
+  {
+    id: "model-scorecard",
+    name: "Model scorecard",
+    description: "Rate threads 👍/👎 with a task type, and see which models do best at what.",
+    changes:
+      "Adds a 'How did this thread go?' section to a chat's details panel, and a scorecard table below this switch. Ratings are saved on this device.",
+  },
 ] as const satisfies ReadonlyArray<MyFeature>;
 
 export type MyFeatureId = (typeof MY_FEATURES)[number]["id"];

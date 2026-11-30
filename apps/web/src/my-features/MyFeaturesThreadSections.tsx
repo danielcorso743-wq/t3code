@@ -2,6 +2,7 @@ import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
 
 import { ChatAppsSection } from "./chat-apps/ChatAppsSection";
 import { GitPanelSection } from "./git-panel/GitPanelSection";
+import { RateThreadSection } from "./scorecard/RateThreadSection";
 import { SecondOpinionSection } from "./second-opinion/SecondOpinionSection";
 import { SyncWithOfficialSection } from "./sync/SyncWithOfficialSection";
 import { useMyFeature } from "./useMyFeature";
@@ -21,6 +22,7 @@ export function MyFeaturesThreadSections({
   const sync = useMyFeature("sync-with-official");
   const secondOpinion = useMyFeature("second-opinion");
   const chatApps = useMyFeature("chat-app-tabs");
+  const scorecard = useMyFeature("model-scorecard");
   const key = `${environmentId}:${cwd}`;
   return (
     <>
@@ -33,6 +35,13 @@ export function MyFeaturesThreadSections({
       {secondOpinion && threadId !== null ? (
         <SecondOpinionSection
           key={`second-opinion:${environmentId}:${threadId}`}
+          environmentId={environmentId}
+          threadId={threadId}
+        />
+      ) : null}
+      {scorecard && threadId !== null ? (
+        <RateThreadSection
+          key={`rate:${environmentId}:${threadId}`}
           environmentId={environmentId}
           threadId={threadId}
         />

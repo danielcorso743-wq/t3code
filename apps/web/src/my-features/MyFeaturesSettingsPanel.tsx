@@ -6,6 +6,7 @@ import {
   SettingsSection,
 } from "../components/settings/settingsLayout";
 import { MY_FEATURES } from "./registry";
+import { ScorecardTable } from "./scorecard/ScorecardTable";
 import { TaskPresetsEditor } from "./task-presets/TaskPresetsEditor";
 import { useMyFeature, useMyFeatureSwitches } from "./useMyFeature";
 
@@ -32,6 +33,7 @@ export function MyFeaturesSettingsPanel() {
           >
             <p className="mt-1 text-xs text-muted-foreground">What it changes: {feature.changes}</p>
             {feature.id === "task-presets" && isEnabled(feature.id) ? <TaskPresetsEditor /> : null}
+            {feature.id === "model-scorecard" && isEnabled(feature.id) ? <ScorecardTable /> : null}
           </SettingsRow>
         ))}
       </SettingsSection>
