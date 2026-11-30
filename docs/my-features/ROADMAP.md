@@ -9,7 +9,7 @@ The source of truth for the whole job. Reread it before starting each feature. T
 | 1   | My Features page          | ✅ Done    | Merged into `my-features`.                                                                  |
 | 2   | Sync with official        | ✅ Done    | Thread details panel. Never pushes. Not done yet: fast-forwarding local `main`.             |
 | 3   | Plain-English Git panel   | ✅ Done    | "My Git" in the thread details panel. Not done yet: picking which files go in a save point. |
-| 4   | Explain this change       | ⏳ Not yet |                                                                                             |
+| 4   | Explain this change       | ✅ Done    | A button (on demand, not automatic, to save usage). Uses the text-generation model.         |
 | 5   | Task presets              | ⏳ Not yet |                                                                                             |
 | 6   | Usage warnings            | ⏳ Not yet |                                                                                             |
 | 7   | Second opinion button     | ⏳ Not yet |                                                                                             |

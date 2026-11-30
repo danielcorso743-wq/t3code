@@ -18,9 +18,13 @@ The current state of my fork's custom features. Read [ROADMAP.md](ROADMAP.md) fi
   - Buttons: Save point (commits everything with a note), Try something risky (new branch, changes come along), Go back to last save point (asks first; ignored files like `.env` are kept) and Back up to GitHub (normal push, sets the upstream the first time, never forced).
   - In a fork, Save point and Back up refuse on `main`.
 
+- **4. Explain this change** (switch `explain-change`): an "Explain this change" button in the row under a reply whose turn changed files. It opens a pop-over with What changed / Why / What to test / Risk.
+  - It runs only when pressed, using T3 Code's text-generation model (Settings → Providers). On this Mac, Codex isn't installed, so T3 Code falls back to Claude's small model.
+  - Server: `apps/server/src/my-features/myFeaturesAi.ts`, through `myFeatures.ai`, a general "AI job" action. Later features add jobs there without touching official files.
+
 ## Next
 
-- 4. Explain this change
+- 5. Task presets
 
 ## How I test the UI
 
@@ -29,6 +33,8 @@ The current state of my fork's custom features. Read [ROADMAP.md](ROADMAP.md) fi
 - Drive it with Playwright scripts (Chromium is installed), using throwaway repos.
 
 ## Check by hand
+
+- Explain this change on a real turn. Check which text-generation model is set in Settings → Providers, because that's what it uses.
 
 - My Git on a real project: make a small change, then try Save point → Back up to GitHub. Back up uses your normal Git login; my tests only used a local stand-in for GitHub.
 
