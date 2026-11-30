@@ -4,21 +4,21 @@ The source of truth for the whole job. Reread it before starting each feature. T
 
 ## Status
 
-| #   | Feature                   | Status     | Notes                                                                           |
-| --- | ------------------------- | ---------- | ------------------------------------------------------------------------------- |
-| 1   | My Features page          | ✅ Done    | Merged into `my-features`.                                                      |
-| 2   | Sync with official        | ✅ Done    | Thread details panel. Never pushes. Not done yet: fast-forwarding local `main`. |
-| 3   | Plain-English Git panel   | ⏳ Not yet |                                                                                 |
-| 4   | Explain this change       | ⏳ Not yet |                                                                                 |
-| 5   | Task presets              | ⏳ Not yet |                                                                                 |
-| 6   | Usage warnings            | ⏳ Not yet |                                                                                 |
-| 7   | Second opinion button     | ⏳ Not yet |                                                                                 |
-| 8   | Chat app tabs             | ⏳ Not yet |                                                                                 |
-| 9   | Prompt improver           | ⏳ Not yet |                                                                                 |
-| 10  | Model scorecard           | ⏳ Not yet |                                                                                 |
-| 11  | Just-chat mode            | ⏳ Not yet |                                                                                 |
-| 12  | Compare mode              | ⏳ Not yet |                                                                                 |
-| —   | Account roles / switching | 🕒 Later   | Waiting for a second Claude account.                                            |
+| #   | Feature                   | Status     | Notes                                                                                       |
+| --- | ------------------------- | ---------- | ------------------------------------------------------------------------------------------- |
+| 1   | My Features page          | ✅ Done    | Merged into `my-features`.                                                                  |
+| 2   | Sync with official        | ✅ Done    | Thread details panel. Never pushes. Not done yet: fast-forwarding local `main`.             |
+| 3   | Plain-English Git panel   | ✅ Done    | "My Git" in the thread details panel. Not done yet: picking which files go in a save point. |
+| 4   | Explain this change       | ⏳ Not yet |                                                                                             |
+| 5   | Task presets              | ⏳ Not yet |                                                                                             |
+| 6   | Usage warnings            | ⏳ Not yet |                                                                                             |
+| 7   | Second opinion button     | ⏳ Not yet |                                                                                             |
+| 8   | Chat app tabs             | ⏳ Not yet |                                                                                             |
+| 9   | Prompt improver           | ⏳ Not yet |                                                                                             |
+| 10  | Model scorecard           | ⏳ Not yet |                                                                                             |
+| 11  | Just-chat mode            | ⏳ Not yet |                                                                                             |
+| 12  | Compare mode              | ⏳ Not yet |                                                                                             |
+| —   | Account roles / switching | 🕒 Later   | Waiting for a second Claude account.                                                        |
 
 ## Original request
 
