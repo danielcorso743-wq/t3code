@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { removeLocalStorageItem, setLocalStorageItem } from "../hooks/useLocalStorage";
 import * as Schema from "effect/Schema";
