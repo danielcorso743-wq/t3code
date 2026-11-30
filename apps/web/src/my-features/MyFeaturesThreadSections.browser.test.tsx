@@ -19,6 +19,7 @@ function cleanStorage(saved?: string): Disposable {
 
 const section = () => page.getByTestId("my-features-sync");
 const secondOpinion = () => page.getByTestId("my-features-second-opinion");
+const chatApps = () => page.getByTestId("my-features-chat-apps");
 const gitPanel = () => page.getByTestId("my-features-git-panel");
 
 describe("MyFeaturesThreadSections", () => {
@@ -110,5 +111,47 @@ describe("MyFeaturesThreadSections", () => {
     );
 
     await expect.element(secondOpinion()).not.toBeInTheDocument();
+  });
+
+  it("hides the Chat apps section while its switch is off", async () => {
+    using _storage = cleanStorage();
+    await using _screen = await render(
+      <MyFeaturesThreadSections
+        environmentId={environmentId}
+        cwd="/tmp/project"
+        threadId={threadId}
+      />,
+    );
+
+    await expect.element(chatApps()).not.toBeInTheDocument();
+  });
+
+  it("shows the Chat apps section as unavailable when the test runtime has no built-in browser", async () => {
+    using _storage = cleanStorage('{"chat-app-tabs":true}');
+    await using _screen = await render(
+      <MyFeaturesThreadSections
+        environmentId={environmentId}
+        cwd="/tmp/project"
+        threadId={threadId}
+      />,
+    );
+
+    // No desktop bridge and no server config here, so the preview is unavailable.
+    await expect.element(chatApps()).toBeInTheDocument();
+    await expect
+      .element(page.getByText("The built-in browser isn't available here.", { exact: false }))
+      .toBeVisible();
+    for (const name of ["Claude", "ChatGPT", "Gemini", "Grok"]) {
+      await expect.element(page.getByRole("button", { name, exact: true })).not.toBeInTheDocument();
+    }
+  });
+
+  it("hides the Chat apps section for a draft with no thread", async () => {
+    using _storage = cleanStorage('{"chat-app-tabs":true}');
+    await using _screen = await render(
+      <MyFeaturesThreadSections environmentId={environmentId} cwd="/tmp/project" threadId={null} />,
+    );
+
+    await expect.element(chatApps()).not.toBeInTheDocument();
   });
 });
