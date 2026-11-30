@@ -27,9 +27,11 @@ The current state of my fork's custom features. Read [ROADMAP.md](ROADMAP.md) fi
 
 - **6. Usage warnings** (switch `usage-warnings`): when you press send, a dialog appears if the model is Fable/Opus, the thread's memory is 80%+ full, or a usage limit is 80%+ used. It offers Switch to a cheaper model (doesn't send), Send anyway (the model reason isn't repeated for that model this visit) or Cancel. Edits of queued messages, annotations and background sends are never interrupted.
 
+- **7. Second opinion** (switch `second-opinion`): a section in the details panel. Pick a reviewer model (defaults to a strong one), press Get a second opinion, and you get a Verdict / Biggest risks / What I'd change / Questions. It reads the latest plan (or reply) plus all changes so far and can't edit anything. It's a `secondOpinion` job on `myFeatures.ai`.
+
 ## Next
 
-- 7. Second opinion button
+- 8. Chat app tabs
 
 ## How I test the UI
 
@@ -38,6 +40,8 @@ The current state of my fork's custom features. Read [ROADMAP.md](ROADMAP.md) fi
 - Drive it with Playwright scripts (Chromium is installed), using throwaway repos.
 
 ## Check by hand
+
+- Second opinion defaults to a strong (expensive) model. Pick a cheaper one if you just want a quick check.
 
 - Usage warnings near a real limit: the limit part was only tested with made-up numbers, because my test setup has no real usage data.
 

@@ -12,7 +12,7 @@ The source of truth for the whole job. Reread it before starting each feature. T
 | 4   | Explain this change       | ✅ Done    | A button (on demand, not automatic, to save usage). Uses the text-generation model.                                                        |
 | 5   | Task presets              | ✅ Done    | Buttons above the chat box; edit them in Settings → My Features. T3 Code has no real plan mode, so Plan uses its prompt plus "Supervised". |
 | 6   | Usage warnings            | ✅ Done    | Fable/Opus by name, context ≥80%, limit ≥80%. Not done yet: settings for the thresholds.                                                   |
-| 7   | Second opinion button     | ⏳ Not yet |                                                                                                                                            |
+| 7   | Second opinion button     | ✅ Done    | Section in the thread details panel; you pick the reviewer model. Read-only (runs in an empty temp folder).                                |
 | 8   | Chat app tabs             | ⏳ Not yet |                                                                                                                                            |
 | 9   | Prompt improver           | ⏳ Not yet |                                                                                                                                            |
 | 10  | Model scorecard           | ⏳ Not yet |                                                                                                                                            |
