@@ -92,7 +92,7 @@ function Bar(props: TaskPresetBarProps) {
 
   if (presets.length === 0) return null;
   return (
-    <div className="flex flex-wrap gap-1.5 px-1 pb-1.5" data-testid="my-features-task-presets">
+    <div className="contents" data-testid="my-features-task-presets">
       {presets.map((preset) => (
         <Button key={preset.id} size="xs" variant="outline" onClick={() => apply(preset)}>
           {preset.label}

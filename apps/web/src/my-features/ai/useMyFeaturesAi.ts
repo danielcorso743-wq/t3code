@@ -33,5 +33,5 @@ export function useMyFeaturesAi(environmentId: EnvironmentId) {
       .finally(() => setBusy(false));
   };
 
-  return { result, busy, run };
+  return { result, busy, run, show: setResult, clear: () => setResult(null) };
 }

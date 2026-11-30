@@ -66,6 +66,13 @@ export const MY_FEATURES = [
     changes:
       "Adds a Chat apps section to a chat's details panel. Each button opens that site in the built-in browser with its own browser profile, so each keeps a separate sign-in. The profiles show up in Settings → Browser.",
   },
+  {
+    id: "prompt-improver",
+    name: "Prompt improver",
+    description: "Turns a rough request into a clear prompt; you choose which version to keep.",
+    changes:
+      "Adds an Improve prompt button above the chat box. It rewrites what you typed with your text-generation model and shows the result with Use improved / Keep original. Nothing is sent.",
+  },
 ] as const satisfies ReadonlyArray<MyFeature>;
 
 export type MyFeatureId = (typeof MY_FEATURES)[number]["id"];
