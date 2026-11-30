@@ -1,6 +1,7 @@
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
 
 import { ChatAppsSection } from "./chat-apps/ChatAppsSection";
+import { CompareSection } from "./compare/CompareSection";
 import { GitPanelSection } from "./git-panel/GitPanelSection";
 import { RateThreadSection } from "./scorecard/RateThreadSection";
 import { SecondOpinionSection } from "./second-opinion/SecondOpinionSection";
@@ -23,6 +24,7 @@ export function MyFeaturesThreadSections({
   const secondOpinion = useMyFeature("second-opinion");
   const chatApps = useMyFeature("chat-app-tabs");
   const scorecard = useMyFeature("model-scorecard");
+  const compare = useMyFeature("compare-mode");
   const key = `${environmentId}:${cwd}`;
   return (
     <>
@@ -35,6 +37,13 @@ export function MyFeaturesThreadSections({
       {secondOpinion && threadId !== null ? (
         <SecondOpinionSection
           key={`second-opinion:${environmentId}:${threadId}`}
+          environmentId={environmentId}
+          threadId={threadId}
+        />
+      ) : null}
+      {compare && threadId !== null ? (
+        <CompareSection
+          key={`compare:${environmentId}:${threadId}`}
           environmentId={environmentId}
           threadId={threadId}
         />

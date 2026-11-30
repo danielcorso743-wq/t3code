@@ -80,6 +80,13 @@ export const MY_FEATURES = [
     changes:
       "Adds a 'How did this thread go?' section to a chat's details panel, and a scorecard table below this switch. Ratings are saved on this device.",
   },
+  {
+    id: "compare-mode",
+    name: "Compare mode",
+    description: "Compare one prompt across models and keep the better result.",
+    changes:
+      "Adds a Compare models section to a chat's details panel. It lists the sibling threads from a multi-model send (Shift-click models in a new thread) with Open buttons, and Keep this one archives the others (restorable in Settings → Archive).",
+  },
 ] as const satisfies ReadonlyArray<MyFeature>;
 
 export type MyFeatureId = (typeof MY_FEATURES)[number]["id"];
