@@ -49,11 +49,28 @@ Features 1–10 and 12 are done, merged into `my-features` and pushed. Feature 1
 - The CLI gets the same folder: `node apps/server/src/bin.ts project add --base-dir <scratch>/t3home <repo>`, then `thread start --provider devReplay --model showcase` for free turns. To get a turn with file changes, edit files while a replay turn runs.
 - Drive it with Playwright scripts (Chromium is installed), using throwaway repos.
 
+## Full end-to-end check (2026-11-30)
+
+- **Automated:** all 106 tests for my features pass, and `vp run check:changed` passes.
+- **Web app:** checked by hand in a real dev app on throwaway data.
+  - All switches off: no custom UI, and normal sends work.
+  - My Features page: switches remembered, findable in settings search and the command palette.
+  - Sync: clean merge with a backup branch; on a clash, merge undone and files listed.
+  - My Git: all four buttons.
+  - Explain this change, all five presets plus the editor, usage-warning Cancel and Switch.
+  - Second opinion, prompt improver (Use improved and Keep original), scorecard, Chat apps.
+  - Compare: a fresh two-model send, then Keep this one.
+- **Desktop app:** dev mode on throwaway data.
+  - All switches off: no custom UI. All on: every section shows.
+  - Chat apps opened claude.ai's real sign-in page (no bot check) in its own profile, which shows in Settings → Browser.
+- **Your real `t3code` checkout:** only the read-only Check was run. It showed 27 official updates waiting.
+
 ## Check by hand
 
-- **Sync with official** on your real `t3code` checkout: in a thread on the `my-features` branch, press Check. It should show official updates waiting (11 or more). Sync merges for real, with a backup branch first.
-- **My Git → Back up to GitHub** on a real project. My tests only used a local stand-in for GitHub, so this is the first time it uses your real Git login.
-- **Explain / Prompt improver** use your text-generation model (Settings → Providers). Codex isn't installed here, so T3 Code fell back to Claude's small model.
-- **Usage warnings near a real limit**: the limit part was only tested with made-up numbers.
-- **Chat app tabs on the desktop app**: I could only test web (headless server browser, where claude.ai showed a Cloudflare check). On desktop, sign in to each app, restart, and check you stay signed in with separate accounts.
+Each of these needs your accounts or would make real changes:
+
+- **Sync now on your real checkout.** It merges for real, with a backup branch first. The demo merges and clashes worked.
+- **Back up to GitHub with your real login.** My tests pushed to a local stand-in for GitHub.
+- **Chat apps sign-ins.** Sign in to each app in the desktop app, restart T3 Code, and check you stay signed in, each with its own account.
+- **Usage warnings near a real limit.** Only tested with made-up numbers.
 - **Second opinion** defaults to a strong (expensive) model. Pick a cheaper one for quick checks.
