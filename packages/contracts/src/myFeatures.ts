@@ -17,14 +17,36 @@ export const MyFeaturesUpstreamInfo = Schema.Struct({
 });
 export type MyFeaturesUpstreamInfo = typeof MyFeaturesUpstreamInfo.Type;
 
+export const MyFeaturesChangedFile = Schema.Struct({
+  path: Schema.String,
+  /** Plain English: "changed", "new", "deleted", "renamed". */
+  kind: Schema.String,
+});
+export type MyFeaturesChangedFile = typeof MyFeaturesChangedFile.Type;
+
+export const MyFeaturesSavePoint = Schema.Struct({
+  subject: Schema.String,
+  /** Git's relative date, such as "5 minutes ago". */
+  when: Schema.String,
+});
+export type MyFeaturesSavePoint = typeof MyFeaturesSavePoint.Type;
+
 export const MyFeaturesGitInfo = Schema.Struct({
   isRepo: Schema.Boolean,
   branch: Schema.NullOr(Schema.String),
   upstream: Schema.NullOr(MyFeaturesUpstreamInfo),
+  changes: Schema.Array(MyFeaturesChangedFile),
+  lastSavePoint: Schema.NullOr(MyFeaturesSavePoint),
 });
 export type MyFeaturesGitInfo = typeof MyFeaturesGitInfo.Type;
 
-export const MyFeaturesGitOperation = Schema.Union([Schema.TaggedStruct("syncUpstream", {})]);
+export const MyFeaturesGitOperation = Schema.Union([
+  Schema.TaggedStruct("syncUpstream", {}),
+  Schema.TaggedStruct("savePoint", { message: TrimmedNonEmptyString }),
+  Schema.TaggedStruct("newBranch", { name: TrimmedNonEmptyString }),
+  Schema.TaggedStruct("goBack", {}),
+  Schema.TaggedStruct("backup", {}),
+]);
 export type MyFeaturesGitOperation = typeof MyFeaturesGitOperation.Type;
 
 export const MyFeaturesGitActionInput = Schema.Struct({

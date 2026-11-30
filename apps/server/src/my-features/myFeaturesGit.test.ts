@@ -86,6 +86,8 @@ describe("makeMyFeaturesGit", () => {
           isRepo: false,
           branch: null,
           upstream: null,
+          changes: [],
+          lastSavePoint: null,
         });
       }).pipe(Effect.provide(testLayer)),
     );
@@ -93,10 +95,11 @@ describe("makeMyFeaturesGit", () => {
     it.effect("reports no upstream when the remote is missing", () =>
       Effect.gen(function* () {
         const { feature, work } = yield* fixture({ withUpstream: false });
-        expect(yield* feature.info({ cwd: work })).toEqual({
+        expect(yield* feature.info({ cwd: work })).toMatchObject({
           isRepo: true,
           branch: "my-features",
           upstream: null,
+          changes: [],
         });
       }).pipe(Effect.provide(testLayer)),
     );

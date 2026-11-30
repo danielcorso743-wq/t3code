@@ -18,6 +18,17 @@ const UPSTREAM_BRANCH = "main";
 const UPSTREAM_REF = `${UPSTREAM_REMOTE}/${UPSTREAM_BRANCH}`;
 const SYNC_BRANCH = "my-features";
 const NETWORK_TIMEOUT_MS = 120_000;
+// Commit hooks (formatters, linters) can take a while in big repos.
+const COMMIT_TIMEOUT_MS = 300_000;
+
+const lastLines = (text: string) => text.trim().split("\n").slice(-3).join(" ").slice(0, 400);
+
+function describeStatus(code: string): string {
+  if (code === "??" || code.includes("A")) return "new";
+  if (code.includes("D")) return "deleted";
+  if (code.includes("R")) return "renamed";
+  return "changed";
+}
 
 const plural = (count: number, one: string, other: string) =>
   `${count} ${count === 1 ? one : other}`;
@@ -82,21 +93,57 @@ export const makeMyFeaturesGit = Effect.gen(function* () {
       }),
     );
 
+  const refuse = (message: string): MyFeaturesGitActionResult => ({ ok: false, message });
+
+  const changedFiles = (cwd: string) =>
+    run("changes", cwd, ["status", "--porcelain=v1", "--untracked-files=all"], {
+      allowNonZeroExit: true,
+    }).pipe(
+      Effect.map((result) =>
+        result.exitCode !== 0
+          ? []
+          : result.stdout
+              .split("\n")
+              .filter((line) => line.length > 3)
+              .map((line) => ({
+                kind: describeStatus(line.slice(0, 2)),
+                path: line.slice(3).split(" -> ").at(-1) ?? line.slice(3),
+              })),
+      ),
+    );
+
+  const lastSavePoint = (cwd: string) =>
+    tryRun("lastSavePoint", cwd, ["log", "-1", "--format=%s%x00%cr"]).pipe(
+      Effect.map((output) => {
+        if (output === null || output === "") return null;
+        const [subject = "", when = ""] = output.split("\0");
+        return { subject, when };
+      }),
+    );
+
+  /** In a fork, `main` mirrors the official repo, so my own work never goes there. */
+  const mirrorsOfficial = (cwd: string, branch: string | null) =>
+    branch === UPSTREAM_BRANCH ? hasUpstreamRemote(cwd) : Effect.succeed(false);
+
   const info = Effect.fn("MyFeaturesGit.info")(function* (
     input: MyFeaturesGitInfoInput,
   ): Effect.fn.Return<MyFeaturesGitInfo, GitCommandError> {
     const isRepo =
       (yield* tryRun("isRepo", input.cwd, ["rev-parse", "--is-inside-work-tree"])) === "true";
-    if (!isRepo) return { isRepo, branch: null, upstream: null };
+    if (!isRepo) {
+      return { isRepo, branch: null, upstream: null, changes: [], lastSavePoint: null };
+    }
     const branch = yield* currentBranch(input.cwd);
-    if (!(yield* hasUpstreamRemote(input.cwd))) return { isRepo, branch, upstream: null };
+    const changes = yield* changedFiles(input.cwd);
+    const savePoint = yield* lastSavePoint(input.cwd);
+    const base = { isRepo, branch, changes, lastSavePoint: savePoint };
+    if (!(yield* hasUpstreamRemote(input.cwd))) return { ...base, upstream: null };
     const fetchError = input.fetchUpstream ? yield* fetchUpstream(input.cwd) : null;
     const counts = yield* upstreamCounts(input.cwd);
     const notChecked = counts.known ? null : "Not checked yet. Press Check.";
     const problem = fetchError ?? notChecked;
     return {
-      isRepo,
-      branch,
+      ...base,
       upstream: {
         ahead: counts.ahead,
         behind: counts.behind,
@@ -106,7 +153,6 @@ export const makeMyFeaturesGit = Effect.gen(function* () {
   });
 
   const syncUpstream = Effect.fn("MyFeaturesGit.syncUpstream")(function* (cwd: string) {
-    const refuse = (message: string): MyFeaturesGitActionResult => ({ ok: false, message });
     const branch = yield* currentBranch(cwd);
     if (branch !== SYNC_BRANCH) {
       return refuse(
@@ -173,10 +219,115 @@ export const makeMyFeaturesGit = Effect.gen(function* () {
     };
   });
 
+  const MAIN_REFUSAL = `In your fork, ${UPSTREAM_BRANCH} mirrors the official repo, so your own work doesn't go there. Use "Try something risky" to make a branch first.`;
+
+  const savePoint = Effect.fn("MyFeaturesGit.savePoint")(function* (cwd: string, message: string) {
+    const branch = yield* currentBranch(cwd);
+    if (yield* mirrorsOfficial(cwd, branch)) return refuse(MAIN_REFUSAL);
+    const changes = yield* changedFiles(cwd);
+    if (changes.length === 0) {
+      return refuse("Nothing to save: there are no changes since your last save point.");
+    }
+    yield* run("stageAll", cwd, ["add", "-A"]);
+    const commit = yield* run("commit", cwd, ["commit", "-m", message], {
+      allowNonZeroExit: true,
+      timeoutMs: COMMIT_TIMEOUT_MS,
+    });
+    if (commit.exitCode !== 0) {
+      return refuse(
+        `The save point wasn't made, and your changes are still there. Git said: ${lastLines(commit.stderr || commit.stdout)}`,
+      );
+    }
+    return {
+      ok: true,
+      message: `Saved "${message}" with ${plural(changes.length, "file", "files")}.`,
+    };
+  });
+
+  const newBranch = Effect.fn("MyFeaturesGit.newBranch")(function* (cwd: string, name: string) {
+    const valid = yield* tryRun("checkName", cwd, ["check-ref-format", "--branch", name]);
+    if (valid === null) {
+      return refuse(
+        `"${name}" can't be used as a branch name. Use letters, numbers and dashes, like try-new-layout.`,
+      );
+    }
+    const exists = yield* tryRun("branchExists", cwd, [
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      `refs/heads/${valid}`,
+    ]);
+    if (exists !== null)
+      return refuse(`A branch called ${valid} already exists. Pick another name.`);
+    const from = yield* currentBranch(cwd);
+    const changes = yield* changedFiles(cwd);
+    yield* run("switchNew", cwd, ["switch", "-c", valid]);
+    const carried = changes.length > 0 ? " Your unsaved changes came along." : "";
+    const back = from === null ? "" : ` To give up on it, switch back to ${from}.`;
+    return {
+      ok: true,
+      message: `You're now on ${valid}, a copy of ${from ?? "where you were"}.${carried}${back}`,
+    };
+  });
+
+  const goBack = Effect.fn("MyFeaturesGit.goBack")(function* (cwd: string) {
+    const savePointNow = yield* lastSavePoint(cwd);
+    if (savePointNow === null) return refuse("There's no save point to go back to yet.");
+    const changes = yield* changedFiles(cwd);
+    if (changes.length === 0)
+      return { ok: true, message: "Nothing to undo. You're already at your last save point." };
+    yield* run("resetHard", cwd, ["reset", "--hard", "HEAD"]);
+    yield* run("clean", cwd, ["clean", "-fd"]);
+    return {
+      ok: true,
+      message: `Went back to your last save point ("${savePointNow.subject}"). Threw away changes to ${plural(changes.length, "file", "files")}.`,
+    };
+  });
+
+  const backup = Effect.fn("MyFeaturesGit.backup")(function* (cwd: string) {
+    const branch = yield* currentBranch(cwd);
+    if (branch === null) return refuse("You're not on a branch, so there's nothing to back up.");
+    if (yield* mirrorsOfficial(cwd, branch)) return refuse(MAIN_REFUSAL);
+    const origin = yield* tryRun("originRemote", cwd, ["remote", "get-url", "origin"]);
+    if (origin === null) return refuse("This repo has no GitHub (origin) remote to back up to.");
+    const tracking = yield* tryRun("tracking", cwd, [
+      "rev-parse",
+      "--abbrev-ref",
+      "--symbolic-full-name",
+      "@{u}",
+    ]);
+    const push = yield* run(
+      "push",
+      cwd,
+      tracking === null ? ["push", "-u", "origin", branch] : ["push"],
+      { allowNonZeroExit: true, timeoutMs: COMMIT_TIMEOUT_MS },
+    );
+    if (push.exitCode !== 0) {
+      const output = `${push.stderr}\n${push.stdout}`;
+      if (/rejected|non-fast-forward|fetch first/.test(output)) {
+        return refuse(
+          "GitHub has save points this computer doesn't have, so the backup was refused. Nothing was overwritten. Bring those save points in first (for example, ask an agent to pull).",
+        );
+      }
+      return refuse(`The backup didn't work. Git said: ${lastLines(output)}`);
+    }
+    const unsaved = (yield* changedFiles(cwd)).length;
+    const note = unsaved > 0 ? " Unsaved changes aren't included; make a save point first." : "";
+    return { ok: true, message: `Backed up ${branch} to GitHub.${note}` };
+  });
+
   const action = Effect.fn("MyFeaturesGit.action")(function* (input: MyFeaturesGitActionInput) {
     switch (input.operation._tag) {
       case "syncUpstream":
         return yield* syncUpstream(input.cwd);
+      case "savePoint":
+        return yield* savePoint(input.cwd, input.operation.message);
+      case "newBranch":
+        return yield* newBranch(input.cwd, input.operation.name);
+      case "goBack":
+        return yield* goBack(input.cwd);
+      case "backup":
+        return yield* backup(input.cwd);
     }
   });
 
