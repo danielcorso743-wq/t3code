@@ -1,5 +1,6 @@
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
 
+import { ChatAppsSection } from "./chat-apps/ChatAppsSection";
 import { GitPanelSection } from "./git-panel/GitPanelSection";
 import { SecondOpinionSection } from "./second-opinion/SecondOpinionSection";
 import { SyncWithOfficialSection } from "./sync/SyncWithOfficialSection";
@@ -19,6 +20,7 @@ export function MyFeaturesThreadSections({
   const gitPanel = useMyFeature("git-panel");
   const sync = useMyFeature("sync-with-official");
   const secondOpinion = useMyFeature("second-opinion");
+  const chatApps = useMyFeature("chat-app-tabs");
   const key = `${environmentId}:${cwd}`;
   return (
     <>
@@ -34,6 +36,9 @@ export function MyFeaturesThreadSections({
           environmentId={environmentId}
           threadId={threadId}
         />
+      ) : null}
+      {chatApps && threadId !== null ? (
+        <ChatAppsSection environmentId={environmentId} threadId={threadId} />
       ) : null}
     </>
   );

@@ -59,6 +59,13 @@ export const MY_FEATURES = [
     changes:
       "Adds a Second opinion section to a chat's details panel. Pick a reviewer model; it reads the latest plan (or reply) and all changes so far, and answers with a verdict, risks and suggestions. It can't edit anything.",
   },
+  {
+    id: "chat-app-tabs",
+    name: "Chat app tabs",
+    description: "Open Claude, ChatGPT, Gemini and Grok as browser tabs inside T3 Code.",
+    changes:
+      "Adds a Chat apps section to a chat's details panel. Each button opens that site in the built-in browser with its own browser profile, so each keeps a separate sign-in. The profiles show up in Settings → Browser.",
+  },
 ] as const satisfies ReadonlyArray<MyFeature>;
 
 export type MyFeatureId = (typeof MY_FEATURES)[number]["id"];
