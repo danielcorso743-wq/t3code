@@ -21,6 +21,7 @@ const section = () => page.getByTestId("my-features-sync");
 const secondOpinion = () => page.getByTestId("my-features-second-opinion");
 const chatApps = () => page.getByTestId("my-features-chat-apps");
 const gitPanel = () => page.getByTestId("my-features-git-panel");
+const rateThread = () => page.getByTestId("my-features-rate-thread");
 
 describe("MyFeaturesThreadSections", () => {
   it("renders nothing while every switch is off", async () => {
@@ -153,5 +154,41 @@ describe("MyFeaturesThreadSections", () => {
     );
 
     await expect.element(chatApps()).not.toBeInTheDocument();
+  });
+
+  it("hides the rating section while the scorecard switch is off", async () => {
+    using _storage = cleanStorage();
+    await using _screen = await render(
+      <MyFeaturesThreadSections
+        environmentId={environmentId}
+        cwd="/tmp/project"
+        threadId={threadId}
+      />,
+    );
+
+    await expect.element(rateThread()).not.toBeInTheDocument();
+  });
+
+  it("hides the rating section for a draft with no thread", async () => {
+    using _storage = cleanStorage('{"model-scorecard":true}');
+    await using _screen = await render(
+      <MyFeaturesThreadSections environmentId={environmentId} cwd="/tmp/project" threadId={null} />,
+    );
+
+    await expect.element(rateThread()).not.toBeInTheDocument();
+  });
+
+  it("renders no rating section when the thread is missing from the store", async () => {
+    using _storage = cleanStorage('{"model-scorecard":true}');
+    await using _screen = await render(
+      <MyFeaturesThreadSections
+        environmentId={environmentId}
+        cwd="/tmp/project"
+        threadId={threadId}
+      />,
+    );
+
+    // No thread shell is seeded, so RateThreadSection returns null.
+    await expect.element(rateThread()).not.toBeInTheDocument();
   });
 });
