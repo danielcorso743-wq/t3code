@@ -31,9 +31,11 @@ The current state of my fork's custom features. Read [ROADMAP.md](ROADMAP.md) fi
 
 - **8. Chat app tabs** (switch `chat-app-tabs`): a "Chat apps" section in the details panel with Claude / ChatGPT / Gemini / Grok buttons. Each opens in the browser panel in its own fixed profile (`my-features-chat-<app>`), so sign-ins stay separate. Clicking again reuses the open tab. Works on desktop, and on web only with the server's headless browser (bot checks likely there). Not on mobile.
 
+- **9. Prompt improver** (switch `prompt-improver`): an "Improve prompt" button in the row above the chat box (shared with task presets in `MyFeaturesComposerBar.tsx`). It rewrites what you typed with the text-generation model and shows a card with Use improved / Keep original. Nothing is sent. It's an `improvePrompt` job on `myFeatures.ai`.
+
 ## Next
 
-- 9. Prompt improver
+- 10. Model scorecard
 
 ## How I test the UI
 
