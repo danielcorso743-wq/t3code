@@ -14,6 +14,13 @@ export const MY_FEATURES = [
     description: "An example switch to show that My Features works.",
     changes: "Shows a small greeting at the top of this page. Nothing else changes.",
   },
+  {
+    id: "sync-with-official",
+    name: "Sync with official",
+    description: "See how far behind the official T3 Code your fork is, and pull in the updates.",
+    changes:
+      "Adds a Sync with official section to a chat's details panel for repos with an upstream remote. Sync now makes a backup branch, then merges upstream/main into my-features; on a clash it undoes the merge and explains. It never pushes.",
+  },
 ] as const satisfies ReadonlyArray<MyFeature>;
 
 export type MyFeatureId = (typeof MY_FEATURES)[number]["id"];
