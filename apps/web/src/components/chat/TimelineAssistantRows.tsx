@@ -5,6 +5,7 @@ import { agentWorkingDirectories } from "@t3tools/client-runtime/workspace-basen
 import { T, useGT, useMessages } from "gt-react";
 import { use, useState } from "react";
 import { type ChatMessage } from "../../types";
+import { ExplainChangeButton } from "../../my-features/explain/ExplainChangeButton"; // MY-FEATURES
 import ChatMarkdown from "../ChatMarkdown";
 import { GitForkIcon, ReplyIcon } from "lucide-react";
 import { captureAssistantMessageOpening } from "~/lib/assistantTextSelection";
@@ -239,6 +240,8 @@ function AssistantMessageMeta({
       {!message.streaming && projectedItem ? (
         <AssistantReplyButton message={message} itemId={projectedItem.sourceItemId} />
       ) : null}
+      {/* MY-FEATURES: renders nothing while the Explain this change switch is off. */}
+      <ExplainChangeButton message={message} />
       {!message.streaming && (
         <SharedTooltipTrigger
           render={<p className="text-muted-foreground text-xs tabular-nums" />}

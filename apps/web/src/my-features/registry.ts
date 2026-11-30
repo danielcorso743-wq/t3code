@@ -29,6 +29,14 @@ export const MY_FEATURES = [
     changes:
       "Adds a My Git section to a chat's details panel with Save point, Try something risky (new branch), Go back to last save point (asks first) and Back up to GitHub (never forced).",
   },
+  {
+    id: "explain-change",
+    name: "Explain this change",
+    description:
+      "A plain-English note on what an AI turn changed, why, what to test and how risky it is.",
+    changes:
+      "Adds an Explain this change button under replies whose turn changed files. It runs only when pressed, using your text-generation model (Settings → Providers).",
+  },
 ] as const satisfies ReadonlyArray<MyFeature>;
 
 export type MyFeatureId = (typeof MY_FEATURES)[number]["id"];
