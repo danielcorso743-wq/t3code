@@ -1,6 +1,7 @@
 import * as Schema from "effect/Schema";
 
 import { RunId, ThreadId, TrimmedNonEmptyString } from "./baseSchemas.ts";
+import { ModelSelection } from "./modelSelection.ts";
 
 // MY-FEATURES: wire schemas for my fork's custom git features (sync with official, git panel).
 
@@ -70,6 +71,12 @@ export const MyFeaturesAiJob = Schema.Union([
     threadId: ThreadId,
     runId: RunId,
     turnCount: Schema.Number,
+  }),
+  Schema.TaggedStruct("secondOpinion", {
+    threadId: ThreadId,
+    /** The latest checkpointed turn, or 0 when nothing has changed yet. */
+    turnCount: Schema.Number,
+    modelSelection: ModelSelection,
   }),
 ]);
 export type MyFeaturesAiJob = typeof MyFeaturesAiJob.Type;

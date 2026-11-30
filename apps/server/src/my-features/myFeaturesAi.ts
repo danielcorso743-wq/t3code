@@ -1,5 +1,11 @@
 // MY-FEATURES: AI jobs for my fork's features, run with the text-generation model.
-import type { MyFeaturesAiInput, MyFeaturesAiResult, RunId, ThreadId } from "@t3tools/contracts";
+import type {
+  ModelSelection,
+  MyFeaturesAiInput,
+  MyFeaturesAiResult,
+  RunId,
+  ThreadId,
+} from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -55,6 +61,42 @@ function buildExplainTurnPrompt(input: {
   ].join("\n");
 }
 
+function buildSecondOpinionPrompt(input: {
+  readonly goal: string;
+  readonly plan: string;
+  readonly diff: string;
+}) {
+  const files = changedFilesOf(input.diff);
+  return [
+    "You are a second, independent reviewer. Another AI agent is working on a coding task for a beginner.",
+    "Review its plan and the changes so far critically. You can't edit anything; only give your opinion.",
+    "Be specific and honest. Disagree where you would. Use plain English (no jargon), under 250 words, in exactly this format:",
+    "",
+    "Verdict: <Looks good / Mostly good / Has problems / Wrong approach> - <one sentence why>",
+    "Biggest risks:",
+    "- <risk, and what could go wrong for the user>",
+    "What I'd change:",
+    "- <concrete suggestion>",
+    "Questions to ask the agent:",
+    "- <question>",
+    "",
+    "Return only the review text.",
+    "",
+    "<goal>",
+    clip(input.goal, MAX_MESSAGE_CHARS),
+    "</goal>",
+    "<plan_or_latest_reply>",
+    clip(input.plan, MAX_MESSAGE_CHARS * 2),
+    "</plan_or_latest_reply>",
+    `<changed_files count="${files.length}">`,
+    files.join("\n"),
+    "</changed_files>",
+    "<diff>",
+    input.diff.trim() === "" ? "(no file changes yet)" : clip(input.diff, MAX_DIFF_CHARS),
+    "</diff>",
+  ].join("\n");
+}
+
 const failureText = (cause: Cause.Cause<unknown>) => {
   const error = Cause.squash(cause);
   const detail =
@@ -74,18 +116,34 @@ export const makeMyFeaturesAi = Effect.gen(function* () {
   const settings = yield* Effect.serviceOption(ServerSettings.ServerSettingsService);
   const fileSystem = yield* Effect.serviceOption(FileSystem.FileSystem);
 
+  const generate = Effect.fn("MyFeaturesAi.generate")(function* (
+    prompt: string,
+    modelSelection: ModelSelection,
+  ) {
+    if (Option.isNone(textGeneration) || Option.isNone(fileSystem)) {
+      return { ok: false, text: "This server can't run AI jobs." };
+    }
+    // Providers run in a working directory; a review must not read or change the checkout.
+    const cwd = yield* fileSystem.value.makeTempDirectoryScoped({ prefix: "t3-my-features-ai-" });
+    // The transcription operation is the router's raw-prompt-to-text channel; reusing it keeps
+    // provider code unchanged.
+    const generated = yield* textGeneration.value.generateTranscriptionPostProcessing({
+      cwd,
+      prompt,
+      modelSelection,
+    });
+    const text = generated.transcription.trim();
+    return text === ""
+      ? { ok: false, text: "The model returned an empty answer. Try again." }
+      : { ok: true, text };
+  });
+
   const explainTurn = Effect.fn("MyFeaturesAi.explainTurn")(function* (job: {
     readonly threadId: ThreadId;
     readonly runId: RunId;
     readonly turnCount: number;
   }) {
-    if (
-      Option.isNone(textGeneration) ||
-      Option.isNone(diffs) ||
-      Option.isNone(threads) ||
-      Option.isNone(settings) ||
-      Option.isNone(fileSystem)
-    ) {
+    if (Option.isNone(diffs) || Option.isNone(threads) || Option.isNone(settings)) {
       return { ok: false, text: "This server can't make explanations." };
     }
     const turnDiff = yield* diffs.value.getTurnDiff({
@@ -110,19 +168,47 @@ export const makeMyFeaturesAi = Effect.gen(function* () {
       .join("\n\n");
     const reply = messages.findLast((message) => message.role === "assistant")?.text ?? "";
     const modelSelection = (yield* settings.value.getSettings).textGenerationModelSelection;
-    // Providers run in a working directory; an explanation must not read the checkout.
-    const cwd = yield* fileSystem.value.makeTempDirectoryScoped({ prefix: "t3-explain-turn-" });
-    // The transcription operation is the router's raw-prompt-to-text channel; reusing it keeps
-    // provider code unchanged.
-    const generated = yield* textGeneration.value.generateTranscriptionPostProcessing({
-      cwd,
-      prompt: buildExplainTurnPrompt({ request, reply, diff: turnDiff.diff }),
+    return yield* generate(
+      buildExplainTurnPrompt({ request, reply, diff: turnDiff.diff }),
       modelSelection,
+    );
+  });
+
+  const secondOpinion = Effect.fn("MyFeaturesAi.secondOpinion")(function* (job: {
+    readonly threadId: ThreadId;
+    readonly turnCount: number;
+    readonly modelSelection: ModelSelection;
+  }) {
+    if (Option.isNone(diffs) || Option.isNone(threads)) {
+      return { ok: false, text: "This server can't get a second opinion." };
+    }
+    const records = yield* threads.value.getThreadRecords(job.threadId, ["messages", "plans"], {
+      messageRoles: ["user", "assistant"],
     });
-    const text = generated.transcription.trim();
-    return text === ""
-      ? { ok: false, text: "The model returned an empty explanation. Try again." }
-      : { ok: true, text };
+    const messages = records.messages.filter((message) => !message.streaming);
+    const goal = messages.filter((message) => message.role === "user").at(-1)?.text ?? "";
+    const plan =
+      records.plans.findLast(
+        (artifact) => artifact.kind === "proposed_plan" && artifact.status !== "superseded",
+      ) ?? null;
+    const planText =
+      plan !== null && plan.kind === "proposed_plan"
+        ? plan.markdown
+        : (messages.findLast((message) => message.role === "assistant")?.text ?? "");
+    if (planText.trim() === "" && job.turnCount === 0) {
+      return { ok: false, text: "There's no plan or change in this thread yet to review." };
+    }
+    const fullDiff =
+      job.turnCount > 0
+        ? (yield* diffs.value.getFullThreadDiff({
+            threadId: job.threadId,
+            toTurnCount: job.turnCount,
+          })).diff
+        : "";
+    return yield* generate(
+      buildSecondOpinionPrompt({ goal, plan: planText, diff: fullDiff }),
+      job.modelSelection,
+    );
   });
 
   const run = (input: MyFeaturesAiInput): Effect.Effect<MyFeaturesAiResult> => {
@@ -131,6 +217,8 @@ export const makeMyFeaturesAi = Effect.gen(function* () {
       switch (job._tag) {
         case "explainTurn":
           return explainTurn(job);
+        case "secondOpinion":
+          return secondOpinion(job);
       }
     })();
     return work.pipe(
