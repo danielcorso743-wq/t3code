@@ -25,9 +25,11 @@ The current state of my fork's custom features. Read [ROADMAP.md](ROADMAP.md) fi
 - **5. Task presets** (switch `task-presets`): Plan / Build / Quick fix / Review / Explain buttons above the chat box. Each sets the model (matched by name: fable / sonnet / haiku), the effort and the permission mode, and wraps what you typed in a template. Nothing is sent automatically. Edit them under the switch in Settings → My Features (saved per device).
   - T3 Code has no working plan mode (sends reset it), so "Plan" relies on its prompt plus Supervised permissions.
 
+- **6. Usage warnings** (switch `usage-warnings`): when you press send, a dialog appears if the model is Fable/Opus, the thread's memory is 80%+ full, or a usage limit is 80%+ used. It offers Switch to a cheaper model (doesn't send), Send anyway (the model reason isn't repeated for that model this visit) or Cancel. Edits of queued messages, annotations and background sends are never interrupted.
+
 ## Next
 
-- 6. Usage warnings
+- 7. Second opinion button
 
 ## How I test the UI
 
@@ -36,6 +38,8 @@ The current state of my fork's custom features. Read [ROADMAP.md](ROADMAP.md) fi
 - Drive it with Playwright scripts (Chromium is installed), using throwaway repos.
 
 ## Check by hand
+
+- Usage warnings near a real limit: the limit part was only tested with made-up numbers, because my test setup has no real usage data.
 
 - Explain this change on a real turn. Check which text-generation model is set in Settings → Providers, because that's what it uses.
 
