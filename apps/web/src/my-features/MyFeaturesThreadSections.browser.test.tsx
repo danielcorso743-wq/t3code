@@ -1,4 +1,4 @@
-import { EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
@@ -8,6 +8,7 @@ import { MyFeaturesThreadSections } from "./MyFeaturesThreadSections";
 
 const STORAGE_KEY = "t3code:my-features";
 const environmentId = EnvironmentId.make("environment-test");
+const threadId = ThreadId.make("thread-test");
 
 // Starts each test with empty storage and clears it again when the test ends.
 function cleanStorage(saved?: string): Disposable {
@@ -17,6 +18,7 @@ function cleanStorage(saved?: string): Disposable {
 }
 
 const section = () => page.getByTestId("my-features-sync");
+const secondOpinion = () => page.getByTestId("my-features-second-opinion");
 const gitPanel = () => page.getByTestId("my-features-git-panel");
 
 describe("MyFeaturesThreadSections", () => {
@@ -71,5 +73,42 @@ describe("MyFeaturesThreadSections", () => {
     await expect.element(section()).toBeInTheDocument();
     expect(gitPanel().elements()).toHaveLength(1);
     expect(section().elements()).toHaveLength(1);
+  });
+
+  it("shows the Second opinion section for a thread when its switch is on", async () => {
+    using _storage = cleanStorage('{"second-opinion":true}');
+    await using _screen = await render(
+      <MyFeaturesThreadSections
+        environmentId={environmentId}
+        cwd="/tmp/project"
+        threadId={threadId}
+      />,
+    );
+
+    await expect.element(secondOpinion()).toBeInTheDocument();
+    await expect.element(section()).not.toBeInTheDocument();
+    await expect.element(gitPanel()).not.toBeInTheDocument();
+  });
+
+  it("hides the Second opinion section for a draft with no thread", async () => {
+    using _storage = cleanStorage('{"second-opinion":true}');
+    await using _screen = await render(
+      <MyFeaturesThreadSections environmentId={environmentId} cwd="/tmp/project" threadId={null} />,
+    );
+
+    await expect.element(secondOpinion()).not.toBeInTheDocument();
+  });
+
+  it("hides the Second opinion section while its switch is off", async () => {
+    using _storage = cleanStorage();
+    await using _screen = await render(
+      <MyFeaturesThreadSections
+        environmentId={environmentId}
+        cwd="/tmp/project"
+        threadId={threadId}
+      />,
+    );
+
+    await expect.element(secondOpinion()).not.toBeInTheDocument();
   });
 });

@@ -137,3 +137,134 @@ describe("makeMyFeaturesAi explainTurn", () => {
     }),
   );
 });
+
+const opinionModel = { instanceId: "opinion-instance", model: "opinion-model" } as never;
+const opinionJob = (turnCount: number) =>
+  ({ _tag: "secondOpinion", threadId, turnCount, modelSelection: opinionModel }) as never;
+
+const plan = (markdown: string, status: string) => ({
+  kind: "proposed_plan",
+  status,
+  markdown,
+});
+
+function opinionHarness(options: {
+  readonly plans: ReadonlyArray<unknown>;
+  readonly messages: ReadonlyArray<ReturnType<typeof message>>;
+  readonly diff?: string;
+}) {
+  const prompts: Array<{ readonly prompt: string; readonly modelSelection: unknown }> = [];
+  const fullDiffCalls: Array<{ readonly toTurnCount: number }> = [];
+  const layer = Layer.mergeAll(
+    Layer.mock(TextGeneration.TextGeneration)({
+      generateTranscriptionPostProcessing: (input) => {
+        prompts.push({ prompt: input.prompt, modelSelection: input.modelSelection });
+        return Effect.succeed({ transcription: " Verdict: fine \n" });
+      },
+    }),
+    Layer.mock(CheckpointDiffQuery.CheckpointDiffQuery)({
+      getFullThreadDiff: (input) => {
+        fullDiffCalls.push({ toTurnCount: input.toTurnCount });
+        return Effect.succeed({ ...input, diff: options.diff ?? "" } as never);
+      },
+    }),
+    Layer.mock(ThreadManagementService.ThreadManagementService)({
+      getThreadRecords: () =>
+        Effect.succeed({ messages: options.messages, plans: options.plans } as never),
+    }),
+    ServerSettings.layerTest(),
+    NodeServices.layer,
+  );
+  return { layer, prompts, fullDiffCalls };
+}
+
+describe("makeMyFeaturesAi secondOpinion", () => {
+  const messages = [
+    message("user", "Please add a dark mode toggle"),
+    message("assistant", "ASSISTANT-REPLY"),
+  ];
+
+  it.effect("reviews the plan, goal and full diff with the job's model", () => {
+    const { layer, prompts, fullDiffCalls } = opinionHarness({
+      plans: [plan("PLAN-TEXT", "active")],
+      messages,
+      diff: diffOf("src/theme.ts", "src/settings.tsx"),
+    });
+    return Effect.gen(function* () {
+      const ai = yield* makeMyFeaturesAi;
+      const result = yield* ai.run({ job: opinionJob(2) });
+
+      expect(result).toEqual({ ok: true, text: "Verdict: fine" });
+      expect(fullDiffCalls).toEqual([{ toTurnCount: 2 }]);
+      expect(prompts).toHaveLength(1);
+      expect(prompts[0]!.modelSelection).toEqual(opinionModel);
+      for (const expected of [
+        "PLAN-TEXT",
+        "Please add a dark mode toggle",
+        "src/theme.ts",
+        "src/settings.tsx",
+      ]) {
+        expect(prompts[0]!.prompt).toContain(expected);
+      }
+      expect(prompts[0]!.prompt).not.toContain("ASSISTANT-REPLY");
+    }).pipe(Effect.provide(layer));
+  });
+
+  it.effect("falls back to the last assistant message when there is no plan", () => {
+    const { layer, prompts } = opinionHarness({ plans: [], messages, diff: diffOf("a.ts") });
+    return Effect.gen(function* () {
+      const ai = yield* makeMyFeaturesAi;
+      const result = yield* ai.run({ job: opinionJob(1) });
+
+      expect(result.ok).toBe(true);
+      expect(prompts[0]!.prompt).toContain("ASSISTANT-REPLY");
+    }).pipe(Effect.provide(layer));
+  });
+
+  it.effect("ignores a superseded plan", () => {
+    const { layer, prompts } = opinionHarness({
+      plans: [plan("PLAN-TEXT", "superseded")],
+      messages,
+      diff: diffOf("a.ts"),
+    });
+    return Effect.gen(function* () {
+      const ai = yield* makeMyFeaturesAi;
+      const result = yield* ai.run({ job: opinionJob(1) });
+
+      expect(result.ok).toBe(true);
+      expect(prompts[0]!.prompt).not.toContain("PLAN-TEXT");
+      expect(prompts[0]!.prompt).toContain("ASSISTANT-REPLY");
+    }).pipe(Effect.provide(layer));
+  });
+
+  it.effect("skips the diff when no turn has run yet", () => {
+    const { layer, prompts, fullDiffCalls } = opinionHarness({
+      plans: [plan("PLAN-TEXT", "active")],
+      messages,
+    });
+    return Effect.gen(function* () {
+      const ai = yield* makeMyFeaturesAi;
+      const result = yield* ai.run({ job: opinionJob(0) });
+
+      expect(result.ok).toBe(true);
+      expect(fullDiffCalls).toHaveLength(0);
+      expect(prompts[0]!.prompt).toContain("(no file changes yet)");
+    }).pipe(Effect.provide(layer));
+  });
+
+  it.effect("says so without calling the model when there is nothing to review", () => {
+    const { layer, prompts, fullDiffCalls } = opinionHarness({
+      plans: [],
+      messages: [message("user", "hello")],
+    });
+    return Effect.gen(function* () {
+      const ai = yield* makeMyFeaturesAi;
+      const result = yield* ai.run({ job: opinionJob(0) });
+
+      expect(result.ok).toBe(false);
+      expect(result.text).toContain("There's no plan or change");
+      expect(prompts).toHaveLength(0);
+      expect(fullDiffCalls).toHaveLength(0);
+    }).pipe(Effect.provide(layer));
+  });
+});
