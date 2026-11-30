@@ -22,9 +22,12 @@ The current state of my fork's custom features. Read [ROADMAP.md](ROADMAP.md) fi
   - It runs only when pressed, using T3 Code's text-generation model (Settings → Providers). On this Mac, Codex isn't installed, so T3 Code falls back to Claude's small model.
   - Server: `apps/server/src/my-features/myFeaturesAi.ts`, through `myFeatures.ai`, a general "AI job" action. Later features add jobs there without touching official files.
 
+- **5. Task presets** (switch `task-presets`): Plan / Build / Quick fix / Review / Explain buttons above the chat box. Each sets the model (matched by name: fable / sonnet / haiku), the effort and the permission mode, and wraps what you typed in a template. Nothing is sent automatically. Edit them under the switch in Settings → My Features (saved per device).
+  - T3 Code has no working plan mode (sends reset it), so "Plan" relies on its prompt plus Supervised permissions.
+
 ## Next
 
-- 5. Task presets
+- 6. Usage warnings
 
 ## How I test the UI
 
