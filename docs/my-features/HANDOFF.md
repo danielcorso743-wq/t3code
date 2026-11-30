@@ -29,9 +29,11 @@ The current state of my fork's custom features. Read [ROADMAP.md](ROADMAP.md) fi
 
 - **7. Second opinion** (switch `second-opinion`): a section in the details panel. Pick a reviewer model (defaults to a strong one), press Get a second opinion, and you get a Verdict / Biggest risks / What I'd change / Questions. It reads the latest plan (or reply) plus all changes so far and can't edit anything. It's a `secondOpinion` job on `myFeatures.ai`.
 
+- **8. Chat app tabs** (switch `chat-app-tabs`): a "Chat apps" section in the details panel with Claude / ChatGPT / Gemini / Grok buttons. Each opens in the browser panel in its own fixed profile (`my-features-chat-<app>`), so sign-ins stay separate. Clicking again reuses the open tab. Works on desktop, and on web only with the server's headless browser (bot checks likely there). Not on mobile.
+
 ## Next
 
-- 8. Chat app tabs
+- 9. Prompt improver
 
 ## How I test the UI
 
@@ -40,6 +42,8 @@ The current state of my fork's custom features. Read [ROADMAP.md](ROADMAP.md) fi
 - Drive it with Playwright scripts (Chromium is installed), using throwaway repos.
 
 ## Check by hand
+
+- **Chat app tabs on the desktop app**: I could only test the web version (headless server browser, where claude.ai showed a Cloudflare check). On desktop, open each app, sign in, restart T3 Code, and check you're still signed in and that each app has its own account.
 
 - Second opinion defaults to a strong (expensive) model. Pick a cheaper one if you just want a quick check.
 
