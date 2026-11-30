@@ -30,6 +30,7 @@ import {
   Settings2Icon,
   ShieldCheckIcon,
   SmartphoneIcon,
+  ToggleRightIcon,
   WrenchIcon,
   XIcon,
 } from "lucide-react";
@@ -114,6 +115,7 @@ const SETTINGS_SECTION_ICONS: Readonly<
   "/settings/secrets": KeyRoundIcon,
   "/settings/maintenance": WrenchIcon,
   "/settings/labs": FlaskConicalIcon,
+  "/settings/my-features": ToggleRightIcon, // MY-FEATURES: nav icon
   "/settings/about": InfoIcon,
   "/settings/archived": ArchiveIcon,
 };
