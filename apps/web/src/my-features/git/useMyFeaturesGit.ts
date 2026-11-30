@@ -43,13 +43,9 @@ export function useMyFeaturesGit(
     }
   };
 
-  const withBusy = async (work: () => Promise<void>) => {
+  const withBusy = (work: () => Promise<void>) => {
     setBusy(true);
-    try {
-      await work();
-    } finally {
-      setBusy(false);
-    }
+    return work().finally(() => setBusy(false));
   };
 
   const check = () => withBusy(() => refresh(true));
