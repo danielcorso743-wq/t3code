@@ -33,9 +33,12 @@ The current state of my fork's custom features. Read [ROADMAP.md](ROADMAP.md) fi
 
 - **9. Prompt improver** (switch `prompt-improver`): an "Improve prompt" button in the row above the chat box (shared with task presets in `MyFeaturesComposerBar.tsx`). It rewrites what you typed with the text-generation model and shows a card with Use improved / Keep original. Nothing is sent. It's an `improvePrompt` job on `myFeatures.ai`.
 
+- **10. Model scorecard** (switch `model-scorecard`): a "How did this thread go?" section in the details panel (task type + 👍/👎, re-rating replaces), and a scorecard table under the switch in Settings → My Features. Ratings are stored on this device.
+- **11. Just-chat mode**: skipped after research. See `just-chat-mode.md` for why and a Claude-only plan for later.
+
 ## Next
 
-- 10. Model scorecard
+- 12. Compare mode
 
 ## How I test the UI
 

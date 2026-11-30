@@ -15,8 +15,8 @@ The source of truth for the whole job. Reread it before starting each feature. T
 | 7   | Second opinion button     | ✅ Done    | Section in the thread details panel; you pick the reviewer model. Read-only (runs in an empty temp folder).                                         |
 | 8   | Chat app tabs             | ✅ Done    | Launcher in the details panel; one browser profile per app. Desktop not tested by me (check by hand). No mobile. On web, sites may show bot checks. |
 | 9   | Prompt improver           | ✅ Done    | "Improve prompt" above the chat box; Use improved / Keep original. Uses the text-generation model.                                                  |
-| 10  | Model scorecard           | ⏳ Not yet |                                                                                                                                                     |
-| 11  | Just-chat mode            | ⏳ Not yet |                                                                                                                                                     |
+| 10  | Model scorecard           | ✅ Done    | Rate in the details panel; table in Settings → My Features. Ratings stay on this device.                                                            |
+| 11  | Just-chat mode            | ⏭️ Skipped | Only Claude can really turn tools off, and that needs core orchestration changes. Reasons and a later plan: `just-chat-mode.md`.                    |
 | 12  | Compare mode              | ⏳ Not yet |                                                                                                                                                     |
 | —   | Account roles / switching | 🕒 Later   | Waiting for a second Claude account.                                                                                                                |
 
