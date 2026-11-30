@@ -244,6 +244,7 @@ const RPC_AGGREGATES = {
   [WS_METHODS.vcsInit]: "vcs",
   [WS_METHODS.myFeaturesGitInfo]: "git", // MY-FEATURES
   [WS_METHODS.myFeaturesGitAction]: "git", // MY-FEATURES
+  [WS_METHODS.myFeaturesAi]: "provider", // MY-FEATURES
   [WS_METHODS.reviewGetBranchCommits]: "review",
   [WS_METHODS.reviewGetDiffPreview]: "review",
   [WS_METHODS.reviewGetDiffFileContents]: "review",

@@ -243,6 +243,7 @@ import * as VcsProvisioningService from "./vcs/VcsProvisioningService.ts";
 import * as GitWorkflowService from "./git/GitWorkflowService.ts";
 import { assertCheckoutIdle } from "./git/sharedCheckoutGuard.ts";
 import { makeMyFeaturesGit } from "./my-features/myFeaturesGit.ts"; // MY-FEATURES
+import { makeMyFeaturesAi } from "./my-features/myFeaturesAi.ts"; // MY-FEATURES
 import { refreshPushedPullRequests } from "./git/refreshPushedPullRequests.ts";
 import { linkCreatedPullRequest } from "./git/linkCreatedPullRequest.ts";
 import * as ReviewService from "./review/ReviewService.ts";
@@ -1594,7 +1595,9 @@ export const layerWsRpc = (
       const remoteOpenTargets = yield* RemoteOpenTargets.RemoteOpenTargets;
       const directEndpoints = yield* DirectEndpoints.DirectEndpoints;
       const gitWorkflow = yield* GitWorkflowService.GitWorkflowService;
-      const myFeaturesGit = yield* makeMyFeaturesGit; // MY-FEATURES
+      // MY-FEATURES: server actions behind my fork's feature switches.
+      const myFeaturesGit = yield* makeMyFeaturesGit;
+      const myFeaturesAi = yield* makeMyFeaturesAi;
       const review = yield* ReviewService.ReviewService;
       const vcsProvisioning = yield* VcsProvisioningService.VcsProvisioningService;
       const vcsStatusBroadcaster = yield* VcsStatusBroadcaster.VcsStatusBroadcaster;
@@ -3584,6 +3587,7 @@ export const layerWsRpc = (
             Effect.andThen(myFeaturesGit.action(input)),
             Effect.tap(() => vcsStatusBroadcaster.refreshAfterCheckout(input.cwd)),
           ),
+        [WS_METHODS.myFeaturesAi]: (input) => myFeaturesAi.run(input), // MY-FEATURES
         [WS_METHODS.reviewGetBranchCommits]: (input) => review.getBranchCommits(input),
         [WS_METHODS.reviewGetDiffPreview]: (input) => review.getDiffPreview(input),
         [WS_METHODS.reviewGetDiffFileContents]: (input) => review.getDiffFileContents(input),

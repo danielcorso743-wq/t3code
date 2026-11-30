@@ -187,6 +187,8 @@ import {
 } from "./git.ts";
 // MY-FEATURES: my fork's custom git actions.
 import {
+  MyFeaturesAiInput,
+  MyFeaturesAiResult,
   MyFeaturesGitActionInput,
   MyFeaturesGitActionResult,
   MyFeaturesGitInfo,
@@ -574,6 +576,7 @@ export const WS_METHODS = {
   // MY-FEATURES: my fork's custom git actions.
   myFeaturesGitInfo: "myFeatures.gitInfo",
   myFeaturesGitAction: "myFeatures.gitAction",
+  myFeaturesAi: "myFeatures.ai",
 
   gitRunStackedAction: "git.runStackedAction",
   gitResolvePullRequest: "git.resolvePullRequest",
@@ -2040,6 +2043,12 @@ const WsMyFeaturesGitActionRpc = Rpc.make(WS_METHODS.myFeaturesGitAction, {
   error: Schema.Union([GitCommandError, EnvironmentAuthorizationError]),
 });
 
+const WsMyFeaturesAiRpc = Rpc.make(WS_METHODS.myFeaturesAi, {
+  payload: MyFeaturesAiInput,
+  success: MyFeaturesAiResult,
+  error: EnvironmentAuthorizationError,
+});
+
 const WsVcsInitRpc = Rpc.make(WS_METHODS.vcsInit, {
   payload: VcsInitInput,
   error: Schema.Union([VcsError, EnvironmentAuthorizationError]),
@@ -2818,6 +2827,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsVcsInitRpc,
   WsMyFeaturesGitInfoRpc, // MY-FEATURES
   WsMyFeaturesGitActionRpc, // MY-FEATURES
+  WsMyFeaturesAiRpc, // MY-FEATURES
   WsReviewGetBranchCommitsRpc,
   WsReviewGetDiffPreviewRpc,
   WsReviewGetDiffFileContentsRpc,

@@ -1,6 +1,6 @@
 import * as Schema from "effect/Schema";
 
-import { TrimmedNonEmptyString } from "./baseSchemas.ts";
+import { RunId, ThreadId, TrimmedNonEmptyString } from "./baseSchemas.ts";
 
 // MY-FEATURES: wire schemas for my fork's custom git features (sync with official, git panel).
 
@@ -63,3 +63,20 @@ export const MyFeaturesGitActionResult = Schema.Struct({
   conflicts: Schema.optional(Schema.Array(Schema.String)),
 });
 export type MyFeaturesGitActionResult = typeof MyFeaturesGitActionResult.Type;
+
+// MY-FEATURES: AI jobs for my fork's features. Each job returns plain text for the person.
+export const MyFeaturesAiJob = Schema.Union([
+  Schema.TaggedStruct("explainTurn", {
+    threadId: ThreadId,
+    runId: RunId,
+    turnCount: Schema.Number,
+  }),
+]);
+export type MyFeaturesAiJob = typeof MyFeaturesAiJob.Type;
+
+export const MyFeaturesAiInput = Schema.Struct({ job: MyFeaturesAiJob });
+export type MyFeaturesAiInput = typeof MyFeaturesAiInput.Type;
+
+/** `ok: false` means `text` explains in plain English why there's no answer. */
+export const MyFeaturesAiResult = Schema.Struct({ ok: Schema.Boolean, text: Schema.String });
+export type MyFeaturesAiResult = typeof MyFeaturesAiResult.Type;

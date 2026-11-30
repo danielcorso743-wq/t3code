@@ -80,6 +80,8 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   // MY-FEATURES: info can fetch upstream, so both need write access.
   [WS_METHODS.myFeaturesGitInfo]: AuthSourceControlWriteScope,
   [WS_METHODS.myFeaturesGitAction]: AuthSourceControlWriteScope,
+  // MY-FEATURES: AI jobs spend model usage, like starting a turn.
+  [WS_METHODS.myFeaturesAi]: AuthOrchestrationOperateScope,
 
   // Starts an agent session on this environment that can read its logs and database.
   [WS_METHODS.serverPrepareTriage]: AuthOrchestrationOperateScope,
