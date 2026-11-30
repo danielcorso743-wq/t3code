@@ -275,7 +275,11 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
                   {...(props.onOpenChanges ? { onOpenChanges: props.onOpenChanges } : {})}
                 />
                 {/* MY-FEATURES: my fork's sections; render nothing while their switches are off. */}
-                <MyFeaturesThreadSections environmentId={props.environmentId} cwd={props.gitCwd} />
+                <MyFeaturesThreadSections
+                  environmentId={props.environmentId}
+                  cwd={props.gitCwd}
+                  threadId={props.isServerThread ? props.threadId : null}
+                />
               </>
             ) : null,
           repositories: show.repositories ? (

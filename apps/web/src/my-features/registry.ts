@@ -52,6 +52,13 @@ export const MY_FEATURES = [
     changes:
       "When you press send with Fable or Opus, a thread whose memory is 80%+ full, or a usage limit 80%+ used, a dialog explains why and offers Switch to a cheaper model, Send anyway or Cancel.",
   },
+  {
+    id: "second-opinion",
+    name: "Second opinion",
+    description: "Ask a different model to critically review a thread's plan and changes.",
+    changes:
+      "Adds a Second opinion section to a chat's details panel. Pick a reviewer model; it reads the latest plan (or reply) and all changes so far, and answers with a verdict, risks and suggestions. It can't edit anything.",
+  },
 ] as const satisfies ReadonlyArray<MyFeature>;
 
 export type MyFeatureId = (typeof MY_FEATURES)[number]["id"];

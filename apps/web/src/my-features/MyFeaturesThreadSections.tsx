@@ -1,6 +1,7 @@
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
 
 import { GitPanelSection } from "./git-panel/GitPanelSection";
+import { SecondOpinionSection } from "./second-opinion/SecondOpinionSection";
 import { SyncWithOfficialSection } from "./sync/SyncWithOfficialSection";
 import { useMyFeature } from "./useMyFeature";
 
@@ -8,12 +9,16 @@ import { useMyFeature } from "./useMyFeature";
 export function MyFeaturesThreadSections({
   environmentId,
   cwd,
+  threadId = null,
 }: {
   readonly environmentId: EnvironmentId;
   readonly cwd: string;
+  /** Null for a draft that has no server thread yet. */
+  readonly threadId?: ThreadId | null;
 }) {
   const gitPanel = useMyFeature("git-panel");
   const sync = useMyFeature("sync-with-official");
+  const secondOpinion = useMyFeature("second-opinion");
   const key = `${environmentId}:${cwd}`;
   return (
     <>
@@ -22,6 +27,13 @@ export function MyFeaturesThreadSections({
       ) : null}
       {sync ? (
         <SyncWithOfficialSection key={`sync:${key}`} environmentId={environmentId} cwd={cwd} />
+      ) : null}
+      {secondOpinion && threadId !== null ? (
+        <SecondOpinionSection
+          key={`second-opinion:${environmentId}:${threadId}`}
+          environmentId={environmentId}
+          threadId={threadId}
+        />
       ) : null}
     </>
   );
