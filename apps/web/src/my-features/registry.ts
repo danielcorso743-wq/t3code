@@ -37,6 +37,14 @@ export const MY_FEATURES = [
     changes:
       "Adds an Explain this change button under replies whose turn changed files. It runs only when pressed, using your text-generation model (Settings → Providers).",
   },
+  {
+    id: "task-presets",
+    name: "Task presets",
+    description:
+      "Plan, Build, Quick fix, Review and Explain buttons that set up the chat box in one click.",
+    changes:
+      "Adds a row of buttons above the chat box. Each sets the model, effort and permission mode and fills in a prompt template; nothing is sent until you press send. Edit them below.",
+  },
 ] as const satisfies ReadonlyArray<MyFeature>;
 
 export type MyFeatureId = (typeof MY_FEATURES)[number]["id"];
