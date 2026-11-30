@@ -77,6 +77,9 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.vcsCreateRef]: AuthSourceControlWriteScope,
   [WS_METHODS.vcsSwitchRef]: AuthSourceControlWriteScope,
   [WS_METHODS.vcsInit]: AuthSourceControlWriteScope,
+  // MY-FEATURES: info can fetch upstream, so both need write access.
+  [WS_METHODS.myFeaturesGitInfo]: AuthSourceControlWriteScope,
+  [WS_METHODS.myFeaturesGitAction]: AuthSourceControlWriteScope,
 
   // Starts an agent session on this environment that can read its logs and database.
   [WS_METHODS.serverPrepareTriage]: AuthOrchestrationOperateScope,

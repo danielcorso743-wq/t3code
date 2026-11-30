@@ -185,6 +185,13 @@ import {
   VcsRefreshStatusResult,
   VcsStatusStreamEvent,
 } from "./git.ts";
+// MY-FEATURES: my fork's custom git actions.
+import {
+  MyFeaturesGitActionInput,
+  MyFeaturesGitActionResult,
+  MyFeaturesGitInfo,
+  MyFeaturesGitInfoInput,
+} from "./myFeatures.ts";
 import {
   ReviewBranchCommitsInput,
   ReviewBranchCommitsResult,
@@ -564,6 +571,9 @@ export const WS_METHODS = {
   vcsCreateRef: "vcs.createRef",
   vcsSwitchRef: "vcs.switchRef",
   vcsInit: "vcs.init",
+  // MY-FEATURES: my fork's custom git actions.
+  myFeaturesGitInfo: "myFeatures.gitInfo",
+  myFeaturesGitAction: "myFeatures.gitAction",
 
   gitRunStackedAction: "git.runStackedAction",
   gitResolvePullRequest: "git.resolvePullRequest",
@@ -2017,6 +2027,19 @@ const WsVcsSwitchRefRpc = Rpc.make(WS_METHODS.vcsSwitchRef, {
   error: Schema.Union([GitCommandError, EnvironmentAuthorizationError]),
 });
 
+// MY-FEATURES: my fork's custom git actions.
+const WsMyFeaturesGitInfoRpc = Rpc.make(WS_METHODS.myFeaturesGitInfo, {
+  payload: MyFeaturesGitInfoInput,
+  success: MyFeaturesGitInfo,
+  error: Schema.Union([GitCommandError, EnvironmentAuthorizationError]),
+});
+
+const WsMyFeaturesGitActionRpc = Rpc.make(WS_METHODS.myFeaturesGitAction, {
+  payload: MyFeaturesGitActionInput,
+  success: MyFeaturesGitActionResult,
+  error: Schema.Union([GitCommandError, EnvironmentAuthorizationError]),
+});
+
 const WsVcsInitRpc = Rpc.make(WS_METHODS.vcsInit, {
   payload: VcsInitInput,
   error: Schema.Union([VcsError, EnvironmentAuthorizationError]),
@@ -2793,6 +2816,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsVcsCreateRefRpc,
   WsVcsSwitchRefRpc,
   WsVcsInitRpc,
+  WsMyFeaturesGitInfoRpc, // MY-FEATURES
+  WsMyFeaturesGitActionRpc, // MY-FEATURES
   WsReviewGetBranchCommitsRpc,
   WsReviewGetDiffPreviewRpc,
   WsReviewGetDiffFileContentsRpc,

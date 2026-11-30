@@ -79,3 +79,4 @@ export * from "./agentFeedback.ts";
 export * from "./secretReference.ts";
 export * from "./settingsSecretValue.ts";
 export * from "./clientRpcPermissions.ts";
+export * from "./myFeatures.ts"; // MY-FEATURES: my fork's custom wire schemas
