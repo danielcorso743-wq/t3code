@@ -97,6 +97,21 @@ function buildSecondOpinionPrompt(input: {
   ].join("\n");
 }
 
+function buildImprovePromptPrompt(rough: string) {
+  return [
+    "Rewrite the rough request below into a clear, well-structured prompt for an AI coding agent.",
+    "Keep the person's intent and every detail they gave. Don't invent requirements, files or technologies they didn't mention.",
+    "Make it specific: state the goal, the relevant context they gave, any constraints, and what a good result looks like.",
+    "If something important is ambiguous, add a short line asking the agent to check with them first instead of guessing.",
+    "Keep it short; plain sentences or a few bullets. Write it in the first person, as the person.",
+    "Return only the rewritten prompt, with no preamble or quotes.",
+    "",
+    "<rough_request>",
+    clip(rough, MAX_MESSAGE_CHARS),
+    "</rough_request>",
+  ].join("\n");
+}
+
 const failureText = (cause: Cause.Cause<unknown>) => {
   const error = Cause.squash(cause);
   const detail =
@@ -211,6 +226,12 @@ export const makeMyFeaturesAi = Effect.gen(function* () {
     );
   });
 
+  const improvePrompt = Effect.fn("MyFeaturesAi.improvePrompt")(function* (text: string) {
+    if (Option.isNone(settings)) return { ok: false, text: "This server can't improve prompts." };
+    const modelSelection = (yield* settings.value.getSettings).textGenerationModelSelection;
+    return yield* generate(buildImprovePromptPrompt(text), modelSelection);
+  });
+
   const run = (input: MyFeaturesAiInput): Effect.Effect<MyFeaturesAiResult> => {
     const job = input.job;
     const work = (() => {
@@ -219,6 +240,8 @@ export const makeMyFeaturesAi = Effect.gen(function* () {
           return explainTurn(job);
         case "secondOpinion":
           return secondOpinion(job);
+        case "improvePrompt":
+          return improvePrompt(job.text);
       }
     })();
     return work.pipe(

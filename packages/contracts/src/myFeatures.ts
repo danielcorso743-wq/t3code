@@ -78,6 +78,7 @@ export const MyFeaturesAiJob = Schema.Union([
     turnCount: Schema.Number,
     modelSelection: ModelSelection,
   }),
+  Schema.TaggedStruct("improvePrompt", { text: TrimmedNonEmptyString }),
 ]);
 export type MyFeaturesAiJob = typeof MyFeaturesAiJob.Type;
 
