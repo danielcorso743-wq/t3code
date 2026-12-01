@@ -69,15 +69,35 @@ export const makeMyFeaturesGit = Effect.gen(function* () {
       Effect.map((url) => url !== null),
     );
 
-  /** Returns why the fetch failed, or null when it worked. */
-  const fetchUpstream = (cwd: string) =>
+  const fetchOnce = (cwd: string) =>
     run("fetchUpstream", cwd, ["fetch", "--quiet", UPSTREAM_REMOTE, UPSTREAM_BRANCH], {
+      allowNonZeroExit: true,
       timeoutMs: NETWORK_TIMEOUT_MS,
     }).pipe(
-      Effect.match({
-        onFailure: (error) => error.detail,
-        onSuccess: () => null,
-      }),
+      Effect.map((result) =>
+        result.exitCode === 0
+          ? null
+          : lastLines(result.stderr || result.stdout) || "no reason given",
+      ),
+      Effect.catch((error: GitCommandError) => Effect.succeed(error.detail)),
+    );
+
+  /**
+   * Returns why the fetch failed, or null when it worked. Retries once: opening a thread starts
+   * T3 Code's own git refreshes in the same checkout, which can briefly collide with this one.
+   */
+  const fetchUpstream = (cwd: string) =>
+    fetchOnce(cwd).pipe(
+      Effect.flatMap((problem) =>
+        problem === null
+          ? Effect.succeed(null)
+          : Effect.sleep("1500 millis").pipe(Effect.andThen(fetchOnce(cwd))),
+      ),
+      Effect.map((problem) =>
+        problem === null
+          ? null
+          : `Couldn't reach the official repo just now. Press Check to try again. (Git said: ${problem})`,
+      ),
     );
 
   const upstreamCounts = (cwd: string) =>
@@ -172,7 +192,7 @@ export const makeMyFeaturesGit = Effect.gen(function* () {
     }
     const fetchError = yield* fetchUpstream(cwd);
     if (fetchError !== null) {
-      return refuse(`Couldn't download the official updates. Nothing was changed. (${fetchError})`);
+      return refuse(`${fetchError} Nothing was changed.`);
     }
     const { behind } = yield* upstreamCounts(cwd);
     if (behind === 0) return { ok: true, message: "Already up to date. Nothing to sync." };
