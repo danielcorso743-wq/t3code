@@ -49,6 +49,16 @@ Features 1–10 and 12 are done, merged into `my-features` and pushed. Feature 1
 - The CLI gets the same folder: `node apps/server/src/bin.ts project add --base-dir <scratch>/t3home <repo>`, then `thread start --provider devReplay --model showcase` for free turns. To get a turn with file changes, edit files while a replay turn runs.
 - Drive it with Playwright scripts (Chromium is installed), using throwaway repos.
 
+## Last sync with official (2026-11-30)
+
+- Merged 30 official updates into `my-features` (28, plus 2 that landed during the work). Backup branch: `backup/my-features-20261130-234538`, also on GitHub.
+- No conflicts: none of the updated files are ones my features change.
+- Afterwards:
+  - `vp i` (no package changes), `vp run check:changed` and all 106 my-features tests pass.
+  - The full in-app check passed again with all switches on, and with all off the app is unchanged.
+- Testing found and fixed one bug in Sync with official: its first check when a thread opens could fail with "Git command exited with a non-zero status", colliding with T3 Code's own git refresh. It now retries once and explains in plain English.
+- Next sync: the "Sync with official" section in a thread on this repo, or ask an agent.
+
 ## Full end-to-end check (2026-11-30)
 
 - **Automated:** all 106 tests for my features pass, and `vp run check:changed` passes.
