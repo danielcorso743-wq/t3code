@@ -63,7 +63,7 @@ export function SpendingMeter(props: SpendingMeterProps) {
       size="xs"
       variant="ghost"
       render={<Link to="/usage" />}
-      title={`${summary}. Click for details.`}
+      title={`${summary.replace(/\.$/, "")}. Click for details.`}
       aria-label={`Usage: ${summary}`}
       data-testid="my-features-spending-meter"
     >
