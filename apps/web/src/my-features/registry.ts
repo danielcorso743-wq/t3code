@@ -95,6 +95,14 @@ export const MY_FEATURES = [
     changes:
       "Shows how many official updates are waiting, below this switch and as a small notice above the chat box (checked at most every 6 hours). Update now makes a backup branch, then merges the official updates into my-features in the code folder this app runs from. Afterwards, quit and reopen from the Dock icon. It never pushes.",
   },
+  {
+    id: "start-fresh",
+    name: "Start fresh",
+    description:
+      "When a thread gets long, offers to shrink its memory or start fresh, to save usage.",
+    changes:
+      "Once a thread's memory is 60%+ full, a note above the chat box offers T3 Code's own Shrink memory (compact: sums up the conversation and keeps going) and Start fresh (the next message starts with a clean memory). Not now hides it for that thread.",
+  },
 ] as const satisfies ReadonlyArray<MyFeature>;
 
 export type MyFeatureId = (typeof MY_FEATURES)[number]["id"];

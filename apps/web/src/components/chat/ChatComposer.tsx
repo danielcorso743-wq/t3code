@@ -436,6 +436,8 @@ export interface ChatComposerProps {
   sideChatDisabledReason?: string | null;
   /** Arms a fresh session for the next message; absent where `/clear` is unavailable. */
   onFreshSession?: (() => void) | undefined;
+  /** MY-FEATURES: the thread's memory use, for my Start fresh nudge. */
+  myFeaturesContextUsedPercent?: number | null;
   environmentUnavailable: {
     readonly label: string;
     readonly connection: EnvironmentConnectionPresentation;
@@ -3861,6 +3863,14 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         onProviderModelSelect={onProviderModelSelect}
         handleRuntimeModeChange={handleRuntimeModeChange}
         editPrompt={editPromptFromTraitsStable}
+        // MY-FEATURES: T3 Code's own compact and fresh session, for my Start fresh nudge.
+        startFresh={{
+          threadKey: composerDraftTargetKey,
+          contextUsedPercent: props.myFeaturesContextUsedPercent ?? null,
+          freshArmed: freshSessionArmed,
+          onShrink: compactDisabled ? undefined : compactThreadContextStable,
+          onStartFresh: props.onFreshSession,
+        }}
       />
       <ComposerBanner.Dock>
         <ComposerBanner.Column>

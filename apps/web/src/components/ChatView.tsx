@@ -3983,6 +3983,10 @@ export default function ChatView(props: ChatViewProps) {
                                 onFreshSession={
                                   freshSessionCommandAvailable ? armFreshSessionStable : undefined
                                 }
+                                // MY-FEATURES: memory use for my Start fresh nudge.
+                                myFeaturesContextUsedPercent={
+                                  activeContextWindow?.usedPercentage ?? null
+                                }
                                 onUsageLimitsCommand={
                                   usageLimitsOffered &&
                                   usageLimitsKey !== null &&

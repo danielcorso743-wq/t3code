@@ -83,4 +83,35 @@ describe("MyFeaturesComposerBar", () => {
     await card.getByRole("button", { name: "Close", exact: true }).click();
     await expect.element(card).not.toBeInTheDocument();
   });
+
+  describe("Start fresh", () => {
+    const longThread = {
+      threadKey: "thread-long",
+      contextUsedPercent: 75,
+      freshArmed: false,
+      onShrink: vi.fn(),
+      onStartFresh: vi.fn(),
+    };
+    const nudge = () => page.getByTestId("my-features-start-fresh");
+
+    it("shows the nudge for a long thread when its switch is on", async () => {
+      using _storage = cleanStorage({ [SWITCHES_KEY]: '{"start-fresh":true}' });
+      await using _screen = await render(
+        <MyFeaturesComposerBar {...makeProps()} startFresh={longThread} />,
+      );
+
+      await expect.element(nudge()).toBeVisible();
+      await expect.element(planButton()).not.toBeInTheDocument();
+    });
+
+    it("shows nothing for a long thread while its switch is off", async () => {
+      using _storage = cleanStorage();
+      await using _screen = await render(
+        <MyFeaturesComposerBar {...makeProps()} startFresh={longThread} />,
+      );
+
+      await expect.element(bar()).not.toBeInTheDocument();
+      await expect.element(nudge()).not.toBeInTheDocument();
+    });
+  });
 });
