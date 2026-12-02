@@ -20,11 +20,17 @@ const failureText = (cause: Cause.Cause<unknown>) => {
   return error instanceof Error ? error.message : "Something went wrong talking to the server.";
 };
 
-/** Git info for one checkout, plus a runner for my fork's git operations. */
+/**
+ * Git info for one checkout, plus a runner for my fork's git operations.
+ * A null `cwd` means the checkout the app itself runs from.
+ */
 export function useMyFeaturesGit(
   environmentId: EnvironmentId,
-  cwd: string,
-  options: { readonly fetchUpstreamOnOpen?: boolean } = {},
+  cwd: string | null,
+  options: {
+    readonly fetchUpstreamOnOpen?: boolean;
+    readonly onInfo?: (info: MyFeaturesGitInfo) => void;
+  } = {},
 ) {
   const loadInfo = useAtomCommand(myFeaturesGitInfoCommand, { reportFailure: false });
   const runAction = useAtomCommand(myFeaturesGitActionCommand, { reportFailure: false });
@@ -34,16 +40,20 @@ export function useMyFeaturesGit(
   const [lastResult, setLastResult] = useState<MyFeaturesGitActionResult | null>(null);
 
   const refresh = async (fetchUpstream = false) => {
-    const result = await loadInfo({ environmentId, input: { cwd, fetchUpstream } });
+    const result = await loadInfo({
+      environmentId,
+      input: cwd === null ? { fetchUpstream } : { cwd, fetchUpstream },
+    });
     if (AsyncResult.isSuccess(result)) {
       setInfo(result.value);
+      options.onInfo?.(result.value);
       setError(null);
     } else {
       setError(failureText(result.cause));
     }
   };
 
-  const withBusy = (work: () => Promise<void>) => {
+  const withBusy = <A>(work: () => Promise<A>) => {
     setBusy(true);
     return work().finally(() => setBusy(false));
   };
@@ -52,13 +62,18 @@ export function useMyFeaturesGit(
 
   const run = (operation: MyFeaturesGitOperation) =>
     withBusy(async () => {
-      const result = await runAction({ environmentId, input: { cwd, operation } });
-      setLastResult(
-        AsyncResult.isSuccess(result)
-          ? result.value
-          : { ok: false, message: failureText(result.cause) },
-      );
+      const target = cwd ?? info?.cwd ?? null;
+      const outcome: MyFeaturesGitActionResult =
+        target === null
+          ? { ok: false, message: "Couldn't find the code folder. Nothing was changed." }
+          : await runAction({ environmentId, input: { cwd: target, operation } }).then((result) =>
+              AsyncResult.isSuccess(result)
+                ? result.value
+                : { ok: false, message: failureText(result.cause) },
+            );
+      setLastResult(outcome);
       await refresh();
+      return outcome;
     });
 
   // Callers key the component by checkout, so this loads once per checkout.

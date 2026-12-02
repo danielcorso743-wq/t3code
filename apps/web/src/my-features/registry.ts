@@ -87,6 +87,14 @@ export const MY_FEATURES = [
     changes:
       "Adds a Compare models section to a chat's details panel. It lists the sibling threads from a multi-model send (Shift-click models in a new thread) with Open buttons, and Keep this one archives the others (restorable in Settings → Archive).",
   },
+  {
+    id: "update-my-version",
+    name: "Update my version",
+    description:
+      "See when official T3 Code updates are waiting, and bring them in with one button.",
+    changes:
+      "Shows how many official updates are waiting, below this switch and as a small notice above the chat box (checked at most every 6 hours). Update now makes a backup branch, then merges the official updates into my-features in the code folder this app runs from. Afterwards, quit and reopen from the Dock icon. It never pushes.",
+  },
 ] as const satisfies ReadonlyArray<MyFeature>;
 
 export type MyFeatureId = (typeof MY_FEATURES)[number]["id"];
