@@ -18,10 +18,10 @@ The source of truth for the whole job. Reread it before starting each feature. T
 | 10  | Model scorecard           | ✅ Done    | Rate in the details panel; table in Settings → My Features. Ratings stay on this device.                                                            |
 | 11  | Just-chat mode            | ⏭️ Skipped | Only Claude can really turn tools off, and that needs core orchestration changes. Reasons and a later plan: `just-chat-mode.md`.                    |
 | 12  | Compare mode              | ✅ Done    | Builds on T3 Code's own multi-model send (Shift-click models); adds "Keep this one". Not done yet: a true side-by-side view.                        |
-| 13  | Dock launcher             | 🚧 Next    | Round 2.                                                                                                                                            |
-| 14  | Update my version         | 🚧 Next    | Round 2.                                                                                                                                            |
-| 15  | Start fresh               | 🚧 Next    | Round 2.                                                                                                                                            |
-| 16  | Spending meter            | 🚧 Next    | Round 2.                                                                                                                                            |
+| 13  | Dock launcher             | ✅ Done    | `T3 Code (Mine).app` in the repo folder (drag it to the Dock). Not an in-app switch. Rebuild with `node my-features-launcher/build-app.mjs`.        |
+| 14  | Update my version         | ✅ Done    | Card in Settings → My Features plus a notice above the chat box. Then quit and reopen from the Dock icon (it runs `vp i`).                          |
+| 15  | Start fresh               | ✅ Done    | Adapted: T3 Code already has compact and fresh session, so this offers those at 60%+ memory instead of a new summary thread.                        |
+| 16  | Spending meter            | ✅ Done    | Above the chat box, same numbers as T3 Code's usage card. Not done yet: dollars (providers report percentages).                                     |
 | —   | Account roles / switching | 🕒 Later   | Waiting for a second Claude account.                                                                                                                |
 
 ## Original request
