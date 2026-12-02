@@ -8,7 +8,7 @@ import * as Layer from "effect/Layer";
 import type { MyFeaturesGitActionInput } from "@t3tools/contracts";
 import * as ServerConfig from "../config.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
-import { makeMyFeaturesGit } from "./myFeaturesGit.ts";
+import { makeMyFeaturesGit, makeMyFeaturesGitFrom } from "./myFeaturesGit.ts";
 
 const testLayer = GitVcsDriver.layer.pipe(
   Layer.provideMerge(ServerConfig.layerTest(process.cwd(), { prefix: "my-features-git-" })),
@@ -86,6 +86,7 @@ describe("makeMyFeaturesGit", () => {
         const dir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-my-features-plain-" });
         const feature = yield* makeMyFeaturesGit;
         expect(yield* feature.info({ cwd: dir })).toEqual({
+          cwd: dir,
           isRepo: false,
           branch: null,
           upstream: null,
@@ -104,6 +105,28 @@ describe("makeMyFeaturesGit", () => {
           upstream: null,
           changes: [],
         });
+      }).pipe(Effect.provide(testLayer)),
+    );
+
+    it.effect("without a cwd, reads the checkout the app runs from", () =>
+      Effect.gen(function* () {
+        const { work, fs, official, commitFile } = yield* fixture();
+        yield* fs.makeDirectory(`${work}/apps/server`, { recursive: true });
+        yield* commitFile(official, "new-upstream", "new\n");
+        const feature = yield* makeMyFeaturesGitFrom(`${work}/apps/server`);
+
+        const info = yield* feature.info({ fetchUpstream: true });
+        expect(info).toMatchObject({ cwd: work, isRepo: true, branch: "my-features" });
+        expect(info.upstream).toEqual({ ahead: 0, behind: 1 });
+      }).pipe(Effect.provide(testLayer)),
+    );
+
+    it.effect("without a cwd, reports no repo when the app isn't run from a checkout", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const dir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-my-features-packaged-" });
+        const feature = yield* makeMyFeaturesGitFrom(dir);
+        expect(yield* feature.info({})).toMatchObject({ cwd: null, isRepo: false });
       }).pipe(Effect.provide(testLayer)),
     );
 
