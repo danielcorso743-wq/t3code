@@ -1,4 +1,4 @@
-import type { EnvironmentId, ProviderInstanceId } from "@t3tools/contracts";
+import type { EnvironmentId, ProviderInstanceId, ServerProvider } from "@t3tools/contracts";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
@@ -112,6 +112,43 @@ describe("MyFeaturesComposerBar", () => {
 
       await expect.element(bar()).not.toBeInTheDocument();
       await expect.element(nudge()).not.toBeInTheDocument();
+    });
+  });
+
+  describe("Spending meter", () => {
+    const meterProps = {
+      providers: [
+        {
+          instanceId,
+          driver: "claudeAgent",
+          auth: { status: "authenticated" },
+          usageLimits: {
+            checkedAt: "2026-12-02T11:59:00Z",
+            windows: [{ id: "five", kind: "session", label: "5-hour", usedPercent: 30 }],
+          },
+        },
+      ] as unknown as ReadonlyArray<ServerProvider>,
+      model: "claude-sonnet-5-5",
+    };
+    const meter = () => page.getByTestId("my-features-spending-meter");
+
+    it("shows the meter when its switch is on", async () => {
+      using _storage = cleanStorage({ [SWITCHES_KEY]: '{"spending-meter":true}' });
+      await using _screen = await render(
+        <MyFeaturesComposerBar {...makeProps()} meter={meterProps} />,
+      );
+
+      await expect.element(meter()).toBeVisible();
+      expect(meter().element().textContent).toContain("30%");
+    });
+
+    it("shows nothing while its switch is off", async () => {
+      using _storage = cleanStorage();
+      await using _screen = await render(
+        <MyFeaturesComposerBar {...makeProps()} meter={meterProps} />,
+      );
+
+      await expect.element(bar()).not.toBeInTheDocument();
     });
   });
 });

@@ -1,24 +1,38 @@
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId, ServerProvider } from "@t3tools/contracts";
 
 import { usePromptImprover } from "./prompt-improver/PromptImprover";
+import { SpendingMeter } from "./spending-meter/SpendingMeter";
 import { StartFreshNudge, type StartFreshProps } from "./start-fresh/StartFreshNudge";
 import { TaskPresetBar, type TaskPresetBarProps } from "./task-presets/TaskPresetBar";
 import { OfficialUpdatesNotice } from "./update/OfficialUpdatesNotice";
 import { useMyFeature } from "./useMyFeature";
 
-/** My fork's row above the composer. Renders nothing while every switch is off. */
 type ComposerBarProps = TaskPresetBarProps & {
   readonly environmentId: EnvironmentId;
   readonly startFresh?: StartFreshProps;
+  readonly meter?: {
+    readonly providers: ReadonlyArray<ServerProvider>;
+    readonly model: string;
+  };
 };
 
+/** My fork's row above the composer. Renders nothing while every switch is off. */
 export function MyFeaturesComposerBar(props: ComposerBarProps) {
   const presets = useMyFeature("task-presets");
   const improver = useMyFeature("prompt-improver");
   const updates = useMyFeature("update-my-version");
   const startFresh = useMyFeature("start-fresh");
-  if (!presets && !improver && !updates && !startFresh) return null;
-  return <Bar {...props} improver={improver} updates={updates} showStartFresh={startFresh} />;
+  const meter = useMyFeature("spending-meter");
+  if (!presets && !improver && !updates && !startFresh && !meter) return null;
+  return (
+    <Bar
+      {...props}
+      improver={improver}
+      updates={updates}
+      showStartFresh={startFresh}
+      showMeter={meter}
+    />
+  );
 }
 
 function Bar({
@@ -27,11 +41,14 @@ function Bar({
   updates,
   showStartFresh,
   startFresh,
+  showMeter,
+  meter,
   ...props
 }: ComposerBarProps & {
   readonly improver: boolean;
   readonly updates: boolean;
   readonly showStartFresh: boolean;
+  readonly showMeter: boolean;
 }) {
   const prompt = usePromptImprover({
     environmentId,
@@ -44,6 +61,16 @@ function Bar({
         <TaskPresetBar {...props} />
         {improver ? prompt.button : null}
         {updates ? <OfficialUpdatesNotice /> : null}
+        {showMeter && meter !== undefined ? (
+          <div className="ms-auto">
+            <SpendingMeter
+              environmentId={environmentId}
+              providers={meter.providers}
+              instanceId={props.selectedInstanceId}
+              model={meter.model}
+            />
+          </div>
+        ) : null}
       </div>
       {improver ? prompt.card : null}
       {showStartFresh && startFresh !== undefined ? <StartFreshNudge {...startFresh} /> : null}
