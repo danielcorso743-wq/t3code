@@ -6,7 +6,8 @@ import { ModelSelection } from "./modelSelection.ts";
 // MY-FEATURES: wire schemas for my fork's custom git features (sync with official, git panel).
 
 export const MyFeaturesGitInfoInput = Schema.Struct({
-  cwd: TrimmedNonEmptyString,
+  /** Omitted: the checkout this app itself runs from (Update my version). */
+  cwd: Schema.optional(TrimmedNonEmptyString),
   fetchUpstream: Schema.optional(Schema.Boolean),
 });
 export type MyFeaturesGitInfoInput = typeof MyFeaturesGitInfoInput.Type;
@@ -33,6 +34,8 @@ export const MyFeaturesSavePoint = Schema.Struct({
 export type MyFeaturesSavePoint = typeof MyFeaturesSavePoint.Type;
 
 export const MyFeaturesGitInfo = Schema.Struct({
+  /** The checkout that was read; actions must use it. */
+  cwd: Schema.NullOr(Schema.String),
   isRepo: Schema.Boolean,
   branch: Schema.NullOr(Schema.String),
   upstream: Schema.NullOr(MyFeaturesUpstreamInfo),

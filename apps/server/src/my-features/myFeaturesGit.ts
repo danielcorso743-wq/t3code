@@ -33,7 +33,8 @@ function describeStatus(code: string): string {
 const plural = (count: number, one: string, other: string) =>
   `${count} ${count === 1 ? one : other}`;
 
-export const makeMyFeaturesGit = Effect.gen(function* () {
+/** `selfDir` is a folder inside the checkout this server runs from. */
+export const makeMyFeaturesGitFrom = Effect.fn("MyFeaturesGit.make")(function* (selfDir: string) {
   // Looked up rather than required, so server test layers built without git still compile.
   const git = yield* Effect.serviceOption(GitVcsDriver.GitVcsDriver);
 
@@ -145,21 +146,34 @@ export const makeMyFeaturesGit = Effect.gen(function* () {
   const mirrorsOfficial = (cwd: string, branch: string | null) =>
     branch === UPSTREAM_BRANCH ? hasUpstreamRemote(cwd) : Effect.succeed(false);
 
+  // A packaged app runs from inside its .app bundle, which is no git checkout.
+  const selfRepo = tryRun("selfRepo", selfDir, ["rev-parse", "--show-toplevel"]).pipe(
+    Effect.map((root) => (root === null || root === "" ? null : root)),
+  );
+
   const info = Effect.fn("MyFeaturesGit.info")(function* (
     input: MyFeaturesGitInfoInput,
   ): Effect.fn.Return<MyFeaturesGitInfo, GitCommandError> {
+    const cwd = input.cwd ?? (yield* selfRepo);
+    const notRepo = {
+      cwd,
+      isRepo: false,
+      branch: null,
+      upstream: null,
+      changes: [],
+      lastSavePoint: null,
+    };
+    if (cwd === null) return notRepo;
     const isRepo =
-      (yield* tryRun("isRepo", input.cwd, ["rev-parse", "--is-inside-work-tree"])) === "true";
-    if (!isRepo) {
-      return { isRepo, branch: null, upstream: null, changes: [], lastSavePoint: null };
-    }
-    const branch = yield* currentBranch(input.cwd);
-    const changes = yield* changedFiles(input.cwd);
-    const savePoint = yield* lastSavePoint(input.cwd);
-    const base = { isRepo, branch, changes, lastSavePoint: savePoint };
-    if (!(yield* hasUpstreamRemote(input.cwd))) return { ...base, upstream: null };
-    const fetchError = input.fetchUpstream ? yield* fetchUpstream(input.cwd) : null;
-    const counts = yield* upstreamCounts(input.cwd);
+      (yield* tryRun("isRepo", cwd, ["rev-parse", "--is-inside-work-tree"])) === "true";
+    if (!isRepo) return notRepo;
+    const branch = yield* currentBranch(cwd);
+    const changes = yield* changedFiles(cwd);
+    const savePoint = yield* lastSavePoint(cwd);
+    const base = { cwd, isRepo, branch, changes, lastSavePoint: savePoint };
+    if (!(yield* hasUpstreamRemote(cwd))) return { ...base, upstream: null };
+    const fetchError = input.fetchUpstream ? yield* fetchUpstream(cwd) : null;
+    const counts = yield* upstreamCounts(cwd);
     const notChecked = counts.known ? null : "Not checked yet. Press Check.";
     const problem = fetchError ?? notChecked;
     return {
@@ -353,3 +367,5 @@ export const makeMyFeaturesGit = Effect.gen(function* () {
 
   return { info, action };
 });
+
+export const makeMyFeaturesGit = makeMyFeaturesGitFrom(import.meta.dirname);
