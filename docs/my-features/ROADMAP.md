@@ -18,6 +18,10 @@ The source of truth for the whole job. Reread it before starting each feature. T
 | 10  | Model scorecard           | ✅ Done    | Rate in the details panel; table in Settings → My Features. Ratings stay on this device.                                                            |
 | 11  | Just-chat mode            | ⏭️ Skipped | Only Claude can really turn tools off, and that needs core orchestration changes. Reasons and a later plan: `just-chat-mode.md`.                    |
 | 12  | Compare mode              | ✅ Done    | Builds on T3 Code's own multi-model send (Shift-click models); adds "Keep this one". Not done yet: a true side-by-side view.                        |
+| 13  | Dock launcher             | 🚧 Next    | Round 2.                                                                                                                                            |
+| 14  | Update my version         | 🚧 Next    | Round 2.                                                                                                                                            |
+| 15  | Start fresh               | 🚧 Next    | Round 2.                                                                                                                                            |
+| 16  | Spending meter            | 🚧 Next    | Round 2.                                                                                                                                            |
 | —   | Account roles / switching | 🕒 Later   | Waiting for a second Claude account.                                                                                                                |
 
 ## Original request
@@ -66,3 +70,14 @@ RULES:
 - Only stop and ask me if something is risky, or if you're stuck after two attempts. In that case, write the problem in HANDOFF.md and ROADMAP.md, skip to the next feature, and tell me at the end.
 - If you're getting close to a usage limit, update HANDOFF.md and ROADMAP.md first so you can pick up exactly where you left off.
 - At the end, give me one short list of things to click through to check everything at once.
+
+## Round 2 request (2026-12-02)
+
+I suggested five more features; the owner replied "Hey Do one through four". The four, as I proposed them:
+
+1. **A Dock icon to start your version.** Double-click "T3 Code (Mine)" and it starts your version with no Terminal to keep open, and no "write EIO" crashes or leftover processes when a Terminal closes.
+2. **An "Update my version" button.** A notice in your version ("274 official updates waiting") and one button that syncs (with a backup, like now), then tells you to restart, or restarts it for you.
+3. **"Start fresh" for long threads.** When a thread gets long, a button writes a short summary and starts a new thread from it, so later messages don't resend the long history.
+4. **A spending meter.** A small always-visible bar showing how much of your Claude limit you've used.
+
+Same process and rules as round 1.
