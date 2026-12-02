@@ -103,6 +103,13 @@ export const MY_FEATURES = [
     changes:
       "Once a thread's memory is 60%+ full, a note above the chat box offers T3 Code's own Shrink memory (compact: sums up the conversation and keeps going) and Start fresh (the next message starts with a clean memory). Not now hides it for that thread.",
   },
+  {
+    id: "spending-meter",
+    name: "Spending meter",
+    description: "An always-visible meter of how much of your usage limits you've used.",
+    changes:
+      "Adds a small meter above the chat box for the selected model: each limit (such as the 5-hour and weekly ones) with a bar and the percentage used, amber from 80% and red from 90%. Hover for reset times; click to open the Usage page. Uses the same numbers as T3 Code's own usage card.",
+  },
 ] as const satisfies ReadonlyArray<MyFeature>;
 
 export type MyFeatureId = (typeof MY_FEATURES)[number]["id"];

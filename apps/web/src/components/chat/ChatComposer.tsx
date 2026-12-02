@@ -3863,7 +3863,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         onProviderModelSelect={onProviderModelSelect}
         handleRuntimeModeChange={handleRuntimeModeChange}
         editPrompt={editPromptFromTraitsStable}
-        // MY-FEATURES: T3 Code's own compact and fresh session, for my Start fresh nudge.
+        // MY-FEATURES: T3 Code's own compact and fresh session (Start fresh) and usage data (meter).
         startFresh={{
           threadKey: composerDraftTargetKey,
           contextUsedPercent: props.myFeaturesContextUsedPercent ?? null,
@@ -3871,6 +3871,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           onShrink: compactDisabled ? undefined : compactThreadContextStable,
           onStartFresh: props.onFreshSession,
         }}
+        meter={{ providers: providerStatuses, model: selectedModel }}
       />
       <ComposerBanner.Dock>
         <ComposerBanner.Column>
